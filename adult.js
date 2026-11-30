@@ -70,23 +70,43 @@ function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
 function priceOf(plan){var q=BILL&&BILL.quote&&BILL.quote[plan];return q?Number(q.full):plan==="mensal"?24.9:199}
 var SUB_STATUS={aguardando:["Aguardando o pagamento",""],ativa:["Ativa","ok"],atrasada:["Pagamento atrasado","bad"],cancelada:["Cancelada",""]};
 function payStatus(st){return {PENDING:"em aberto",OVERDUE:"vencida",RECEIVED:"paga",CONFIRMED:"paga",REFUNDED:"estornada",RECEIVED_IN_CASH:"paga"}[st]||String(st||"").toLowerCase()}
-function subscribeHtml(){
-  var q=BILL.quote||{},cards=["mensal","anual"].map(function(pl){
-    var x=q[pl]||{},disc=x.coupon&&Number(x.first)<Number(x.full);
-    return '<button type="button" class="btn'+(pl==="anual"?"":" ghost")+' block" data-sub="'+pl+'">Assinar '+pl+' · '+brl(x.full)+(pl==="mensal"?"/mês":"/ano")+'</button>'+
-      (disc?'<p class="small-t ok-t">Com o cupom '+esc(x.coupon)+': '+brl(x.first)+' '+(x.cycles===1?'na 1ª cobrança':x.cycles?'nas '+x.cycles+' primeiras cobranças':'em todas as cobranças')+'.</p>':'');
-  }).join("");
-  return '<div class="panel"><div class="eyebrow">Assinar o VIP</div><div class="sub-btns gap">'+cards+'</div>'+
-    '<p class="small-t muted gap">Pagamento pelo Asaas: cartão de crédito (renova sozinho) ou Pix e boleto (fatura a cada mês ou ano). Cancele quando quiser: o VIP vale até o fim do período pago.</p></div>';
+/* Cartão de um plano VIP: preço, cupom e o botão de assinar ficam no próprio cartão.
+   Em CSS o botão cobre o cartão inteiro, então tocar em qualquer parte do cartão abre a assinatura. */
+function vipCardHtml(pl){
+  var x=((BILL&&BILL.quote)||{})[pl]||{},disc=x.coupon&&Number(x.first)<Number(x.full),anual=pl==="anual",s=BILL&&BILL.subscription,
+    assina=s&&(s.status==="ativa"||s.status==="atrasada"),cta="";
+  if(PLAN&&PLAN.lifetime)cta="";
+  else if(!BILL)cta='<button type="button" class="btn block ghost" disabled>Em breve</button>';
+  else if(assina)cta=s.plan===pl?'<span class="tag ok">Seu plano</span>':"";
+  else cta='<button type="button" class="btn'+(anual?"":" ghost")+' block" data-sub="'+pl+'" aria-label="Assinar o VIP '+pl+'">Assinar</button>';
+  return '<div class="panel plan-card'+(anual?" best":"")+'">'+(anual?'<span class="vip-tag">'+Math.round(100-100*priceOf("anual")/(12*priceOf("mensal")))+'% off</span>':'')+
+    '<div class="eyebrow">VIP '+pl+'</div><div class="price">'+brl(priceOf(pl))+'<small>'+(anual?"/ano":"/mês")+'</small></div>'+
+    '<p class="small-t muted">'+(anual?'Sai a '+brl(priceOf("anual")/12)+' por mês.':'Família inteira, até 4 crianças.')+'</p>'+
+    (disc&&!assina?'<p class="small-t ok-t">Com o cupom '+esc(x.coupon)+': '+brl(x.first)+' '+(x.cycles===1?'na 1ª cobrança':x.cycles?'nas '+x.cycles+' primeiras cobranças':'em todas as cobranças')+'.</p>':'')+
+    (cta?'<div class="plan-cta">'+cta+'</div>':'')+'</div>';
 }
+function planCardsHtml(){
+  return '<div class="plan-cards">'+
+    '<div class="panel plan-card"><div class="eyebrow">Grátis</div><div class="price">R$ 0</div><p class="small-t muted">Para começar e conhecer.</p>'+
+      (PLAN&&!PLAN.vip?'<div class="plan-cta"><span class="tag">Seu plano</span></div>':'')+'</div>'+
+    vipCardHtml("mensal")+vipCardHtml("anual")+'</div>';
+}
+/* Frase de rodapé dos cartões: como se paga, ou que a assinatura ainda não abriu. */
+function payNoteHtml(){
+  if(!BILL)return '<p class="small-t muted">A assinatura online chega em breve: Pix, cartão e boleto. Avisamos por aqui assim que abrir.</p>';
+  var s=BILL.subscription;
+  if((PLAN&&PLAN.lifetime)||(s&&(s.status==="ativa"||s.status==="atrasada")))return "";
+  return '<p class="small-t muted">Pagamento pelo Asaas: cartão de crédito (renova sozinho) ou Pix e boleto (fatura a cada mês ou ano). Cancele quando quiser: o VIP vale até o fim do período pago.</p>';
+}
+/* Avisos de estado, acima dos cartões: VIP vitalício, assinatura atual e pagamento em aberto. */
 function billingHtml(){
-  if(!BILL)return '<div class="panel center"><b>A assinatura online chega em breve</b><p class="small-t muted">Pix, cartão e boleto. Avisamos por aqui assim que abrir.</p></div>';
+  if(!BILL)return "";
   if(PLAN&&PLAN.lifetime)return '<div class="panel center"><b>Sua conta é VIP para sempre</b><p class="small-t muted">Não precisa assinar.</p></div>';
   var s=BILL.subscription;
   if(s&&(s.status==="ativa"||s.status==="atrasada"))
     return '<div class="panel"><div class="eyebrow">Minha assinatura</div><p class="gap">Você assina o <b>VIP '+esc(s.plan)+'</b>.'+(s.status==="atrasada"?' <span class="tag bad">Pagamento atrasado</span>':'')+'</p>'+
       '<p class="small-t muted">Vencimento, cobranças e cancelamento ficam em Meu perfil.</p><div class="actions gap"><button type="button" class="btn small" data-perfil>Abrir meu perfil</button></div></div>';
-  return (s&&s.status==="aguardando"&&s.pay_url?'<div class="panel"><div class="eyebrow">Pagamento em aberto</div><p class="small-t gap">O link de pagamento está pronto. Se já pagou, a confirmação chega em instantes.</p><div class="actions"><a class="btn small" href="'+esc(s.pay_url)+'" rel="noopener">Continuar pagamento</a></div></div>':'')+subscribeHtml();
+  return s&&s.status==="aguardando"&&s.pay_url?'<div class="panel"><div class="eyebrow">Pagamento em aberto</div><p class="small-t gap">O link de pagamento está pronto. Se já pagou, a confirmação chega em instantes.</p><div class="actions"><a class="btn small" href="'+esc(s.pay_url)+'" rel="noopener">Continuar pagamento</a></div></div>':'';
 }
 /* Campos dos dados de pagamento (perfil e assinar). Ficam só no Asaas; o CPF nunca volta inteiro para a tela. */
 function payFieldsHtml(pf){
@@ -274,11 +294,7 @@ async function showPlans(){
   FC.render(topbar("Planos")+'<div class="pagehead"><button type="button" class="link crumb" id="back">'+FC.icon("back")+'Meus alunos</button></div>'+
     '<div class="section-head"><h1>Planos</h1></div>'+
     (PLAN?'<div class="panel plan-now"><div class="eyebrow">Seu plano agora</div><div class="v">'+esc(planName())+'</div><small class="muted">'+esc(used)+'</small></div>':'')+
-    '<div class="plan-cards">'+
-      '<div class="panel plan-card"><div class="eyebrow">Grátis</div><div class="price">R$ 0</div><p class="small-t muted">Para começar e conhecer.</p></div>'+
-      '<div class="panel plan-card best"><div class="eyebrow">VIP mensal</div><div class="price">'+brl(priceOf("mensal"))+'<small>/mês</small></div><p class="small-t muted">Família inteira, até 4 crianças.</p></div>'+
-      '<div class="panel plan-card best"><span class="vip-tag">'+Math.round(100-100*priceOf("anual")/(12*priceOf("mensal")))+'% off</span><div class="eyebrow">VIP anual</div><div class="price">'+brl(priceOf("anual"))+'<small>/ano</small></div><p class="small-t muted">Sai a '+brl(priceOf("anual")/12)+' por mês.</p></div></div>'+
-    billingHtml()+
+    billingHtml()+planCardsHtml()+payNoteHtml()+
     '<div class="panel"><div class="tablewrap"><table class="plan-table"><thead><tr><th></th><th>Grátis</th><th>VIP</th></tr></thead><tbody>'+
       PLAN_ROWS.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td><b>'+esc(r[2])+'</b></td></tr>'}).join("")+'</tbody></table></div>'+
       '<p class="small-t muted gap">Conta nova começa com '+planLim("teste_dias",14)+' dias de VIP, sem cartão. Quando o VIP acaba, nada do que a criança conquistou se perde: figurinhas, amigos e histórico ficam guardados.</p></div>'+

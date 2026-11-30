@@ -878,7 +878,11 @@ tr[hidden]{display:none}
 .plan-note{display:block;color:var(--warn);font-weight:500;margin-top:4px}
 .plan-now .v{font-size:1.3rem;font-weight:700;margin:4px 0}
 .plan-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
-.plan-card{position:relative}
+.plan-card{position:relative;display:flex;flex-direction:column}
+.plan-cta{margin-top:auto;padding-top:14px}
+/* o botão de assinar cobre o cartão inteiro: tocar em qualquer parte do cartão assina (sem botão dentro de área clicável) */
+.plan-card .btn[data-sub]::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
+.plan-card:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 45%,transparent)}
 .plan-card.best{border:2px solid var(--reward)}
 .plan-card .vip-tag{position:absolute;top:12px;right:12px}
 .plan-card .price{font-size:1.6rem;font-weight:700;margin:6px 0}
@@ -888,7 +892,6 @@ tr[hidden]{display:none}
 .plan-table th,.plan-table td{white-space:normal;overflow-wrap:break-word;hyphens:auto;vertical-align:top;padding-right:8px}
 .plan-table th:first-child,.plan-table td:first-child{width:40%}
 .ok-t{color:var(--ok);margin:4px 0 10px}
-.sub-btns .btn{margin-top:8px}
 p.bad{color:var(--mark)}
 /* perfil: pares rótulo/valor */
 .pkv{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:8px 16px;margin:0}
