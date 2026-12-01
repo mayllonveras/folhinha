@@ -288,8 +288,17 @@ function editPayData(pf){
   };
 }
 /* Cupom que veio por link (?cupom=CÓDIGO, guardado em main.js). Fica guardado até a pessoa entrar; showPlans consome e aplica. */
-function cupomPendente(){try{return localStorage.getItem("fc_cupom")||""}catch(e){return ""}}
-function cupomLimpa(){try{localStorage.removeItem("fc_cupom")}catch(e){}}
+/* Fica em dois lugares: no aparelho (localStorage) e, para quem se cadastra pelo link, na própria conta (user_metadata.cupom_link, gravado no cadastro).
+   Assim o cupom acompanha a conta mesmo se o e-mail de confirmação abrir em outro navegador. */
+function cupomMeta(){var m=U.user&&U.user.user_metadata;return (m&&m.cupom_link)||""}
+function cupomPendente(){var l="";try{l=localStorage.getItem("fc_cupom")||""}catch(e){}return l||cupomMeta()}
+function cupomLimpa(){
+  try{localStorage.removeItem("fc_cupom")}catch(e){}
+  if(cupomMeta()){
+    U.user.user_metadata.cupom_link=null;
+    sb.auth.updateUser({data:{cupom_link:null}}).catch(function(){});
+  }
+}
 async function showPlans(){
   var pre=cupomPendente();cupomLimpa();   // consome já aqui: se algo falhar, o botão voltar não cai de novo nesta tela
   FC.render('<p class="loading">Carregando…</p>');
@@ -752,7 +761,7 @@ function showAuth(tab,msg,ok){
         var role=$('input[name="role"]:checked').value;
         /* A autorização dos dados de estudo não é pedida aqui: o pop-up aparece no primeiro acesso (offerConsent). */
         btn.textContent="Criando a conta…";
-        var r=await sb.auth.signUp({email:email,password:pass,options:{data:{name:name,role:role}}});
+        var r=await sb.auth.signUp({email:email,password:pass,options:{data:Object.assign({name:name,role:role},cupomPendente()?{cupom_link:cupomPendente()}:{})}});
         if(r.error)throw r.error;
         if(r.data.session){U.user=r.data.session.user;return dash()}
         /* Com "Allow unverified email sign-ins" ligada, o login já funciona sem confirmar; desligada, ele falha e vale a tela de confirmação. */
@@ -778,7 +787,7 @@ function showConfirmEmail(email){
   FC.nav.reset();
   FC.render(topbar()+'<div class="panel authbox center"><h1>Confirme seu e-mail</h1>'+
     '<p>Sua conta foi criada. Enviamos um link de confirmação para <b>'+esc(email)+'</b>.</p>'+
-    '<p class="muted small-t">Abra o e-mail, toque no link e depois entre com seu e-mail e senha. Se não achar a mensagem, olhe também a caixa de spam.</p>'+
+    '<p class="muted small-t">Abra o e-mail, toque no link e depois entre com seu e-mail e senha.'+(cupomPendente()?' O cupom <b>'+esc(cupomPendente())+'</b> fica guardado na sua conta, mesmo se você confirmar em outro navegador.':'')+' Se não achar a mensagem, olhe também a caixa de spam.</p>'+
     '<div class="actions"><button type="button" class="btn" id="goLogin">Ir para o login</button></div></div>');
   $("#goLogin").onclick=function(){showAuth("login")};
 }
