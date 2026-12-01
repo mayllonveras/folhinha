@@ -4,7 +4,7 @@
   function aplica(t){
     root.dataset.theme=t;
     if(btn)btn.setAttribute("aria-label",t==="dark"?"Mudar para o modo claro":"Mudar para o modo escuro");
-    var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0A1123":"#2457D6");
+    var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#0F1932":"#1B2A52");
   }
   aplica(root.dataset.theme==="dark"?"dark":"light");
   if(btn)btn.addEventListener("click",function(){
