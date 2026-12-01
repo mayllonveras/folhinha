@@ -81,12 +81,11 @@ function vipCardHtml(pl){
   else cta='<button type="button" class="btn'+(anual?"":" ghost")+' block" data-sub="'+pl+'" aria-label="Assinar o VIP '+pl+'">Assinar</button>';
   var com=disc&&!assina,per=anual?"/ano":"/mês",
     quando=x.cycles===1?'na 1ª cobrança':x.cycles?'nas '+x.cycles+' primeiras cobranças':'em todas as cobranças';
-  /* Com cupom, o preço grande é o que a pessoa paga de verdade; o cheio fica riscado ao lado e a faixa verde diz de onde vem o desconto. */
+  /* Com cupom, o preço grande é o que a pessoa paga de verdade; o cheio fica riscado ao lado e uma linha discreta embaixo diz qual cupom foi aplicado. */
   return '<div class="panel plan-card'+(anual?" best":"")+(com?" com-cupom":"")+'">'+(anual?'<span class="vip-tag">'+Math.round(100-100*priceOf("anual")/(12*priceOf("mensal")))+'% off</span>':'')+
     '<div class="eyebrow">VIP '+pl+'</div>'+
-    (com?'<div class="cupom-faixa">Cupom '+esc(x.coupon)+' aplicado</div>':'')+
     '<div class="price">'+(com?'<s class="was" aria-label="Preço sem o cupom">'+brl(x.full)+'</s> '+brl(x.first):brl(priceOf(pl)))+'<small>'+per+'</small></div>'+
-    (com?'<p class="small-t cupom-txt"><b>'+brl(x.first)+'</b> '+quando+(x.cycles?'. Depois, '+brl(x.full)+per:'')+'.</p>':
+    (com?'<p class="small-t cupom-txt"><b>'+brl(x.first)+'</b> '+quando+(x.cycles?'. Depois, '+brl(x.full)+per:'')+'.</p><p class="cupom-aviso">Cupom '+esc(x.coupon)+' aplicado</p>':
       '<p class="small-t muted">'+(anual?'Sai a '+brl(priceOf("anual")/12)+' por mês.':'Família inteira, até 4 crianças.')+'</p>')+
     (cta?'<div class="plan-cta">'+cta+'</div>':'')+'</div>';
 }
