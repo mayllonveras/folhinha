@@ -234,6 +234,12 @@ function mirrorHome(){
   bindPack();bindAlbum();
   if(vip){friendsLoad();TR.step="home";trLoad()}
 }
+/* Resultado da folha: contas certas de primeira (verde) coladas à esquerda, as erradas (coral) à direita. */
+function scoreBeads(ok,total){
+  var h="";
+  for(var i=0;i<total;i++)h+='<i class="'+(i<ok?"ok":"err"+(i===ok?" nx":""))+'"></i>';
+  return '<div class="sk-beads score-beads" role="img" aria-label="'+ok+' de '+total+' contas certas de primeira">'+h+'</div>';
+}
 function quotaBeads(m){return m.quota>0&&m.quota<=10?beadRow(Math.min(m.done_today,m.quota),m.quota,false,m.done_today+" de "+m.quota+" folhas feitas hoje"):""}
 function home(){
   if(isMirror())return mirrorHome();   // vários pontos do app chamam home() para redesenhar (ex.: ao fechar a figurinha nova)
@@ -1228,7 +1234,7 @@ function renderSheet(){
     '<div><span class="k">Aluno</span><span class="v">'+esc(S.me.name)+'</span></div>'+
     '<div><span class="k">Data</span><span class="v">'+FC.pad(d.getDate())+'/'+FC.pad(d.getMonth()+1)+'</span></div>'+
     '<div class="timer" id="timerBox"><span class="k">Tempo / meta '+FC.fmtTime(L.target)+'</span><span class="v" id="timer">00:00</span><button type="button" class="pause-mini" id="btnPause" aria-label="Fazer uma pausa">'+FC.icon("pause")+' Pausa <b id="pauseLeft"></b></button></div></div>'+
-    '<div class="mapa" id="mapa" role="group" aria-label="Contas da folha">'+cur.items.map(function(it){
+    '<div class="mapa" id="mapa" role="group" aria-label="Contas da folha" style="--n:'+cur.items.length+'">'+cur.items.map(function(it){
       return '<button type="button" class="mapa-b" data-i="'+it.i+'"><i>'+(it.i+1)+'</i></button>'}).join("")+'</div>'+
     '<ol class="items" id="items">'+cur.items.map(function(it){
       return '<li class="row'+(FC.isRich(it)?' rich-row':'')+'" id="r'+it.i+'">'+FC.itemInner(it,it.i)+'</li>'}).join("")+'</ol>'+
@@ -1375,12 +1381,14 @@ async function send(payload,score){
   FC.render('<div class="res panel">'+
     '<div class="score"><div class="big">'+score+'/10</div><div class="seal'+(res.day_closed&&res.stamp?"":" no")+'">'+seal+'</div>'+
     '<div class="grow"><h2>'+(res.tier==="salto"?"Salto de nível":res.tier==="ouro"?"Dia de ouro":res.stamp?"Muito bem":"Folha entregue")+', '+esc(S.me.name)+'</h2><div class="muted">'+note+'</div></div></div>'+
+    scoreBeads(score,payload.p_answers.length)+
     '<div class="kv"><div><b>'+FC.fmtTime(secs)+'</b><span>seu tempo (meta '+FC.fmtTime(L.target)+')</span></div>'+
     '<div><b>'+(res.day_closed?"+"+got:"–")+'</b><span>'+(res.day_closed?"figurinha"+(got===1?"":"s")+" ganha"+(got===1?"":"s")+" hoje":"figurinhas saem ao fechar o dia")+'</span></div>'+
     '</div>'+
     '<div class="stamprow"><span>'+(res.advanced?"Nível "+L.id+" concluído":"Carimbos do nível "+L.id)+'</span><span class="row-gap">'+row+'</span><span>'+shown+' de '+need+'</span></div>'+
     (res.teto?'<div class="panel offer"><b>Você completou os carimbos deste nível!</b><div class="muted small-t">Peça ao seu responsável para liberar os próximos níveis. Enquanto isso, continue treinando e ganhando figurinhas.</div></div>':'')+
     (res.advanced?'<div class="levelup" id="levelup"><div class="lu-badge">'+newL.id+'</div><div><div class="lu-title">'+(res.tier==="salto"?"Você pulou direto de nível!":"Você subiu de nível!")+'</div><div class="muted">Agora você está no nível '+newL.id+' · '+esc(newL.name)+'. As contas que você ainda errou vêm junto para as próximas folhas.</div></div></div>':'')+
+    (S.me.quota>0&&S.me.quota<=10?'<div class="res-day"><span class="small-t muted">Folhas de hoje</span>'+quotaBeads(S.me)+'</div>':'')+
     '<p class="muted">'+(left>0?"Faltam "+left+" folha"+(left>1?"s":"")+" para fechar o dia.":"Dia fechado. Até o próximo dia de estudo!")+'</p>'+
     '<div class="actions">'+(left>0?'<button class="btn" id="resNext">Próxima folha</button>':showSeq?'<button class="btn" id="resSeq">Continuar</button>':'')+'<button class="btn ghost" id="resHome">Ir ao início</button></div></div>');
   if(got>0){

@@ -1475,3 +1475,21 @@ h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:0}
 .chip-btn.on{background:var(--block);color:var(--on-block)}
 details.adv{border:2px dashed var(--line);background:none}
 #toast{background:var(--ink);color:var(--bg);font-weight:500}
+
+/* ábaco na folha: o mapa de contas é um fio com uma bolinha por conta (amarela = respondida) */
+.mapa{position:sticky;border-bottom:2px solid var(--line);background:var(--surface)}
+.mapa::before{content:"";position:absolute;left:calc(50%/var(--n,10));right:calc(50%/var(--n,10));top:27px;height:3px;background:var(--edge);pointer-events:none}
+.mapa-b{position:relative;z-index:1}
+.mapa-b i{background:var(--surface);border:2px solid var(--edge);color:var(--ink);font-family:var(--font-display);font-weight:600}
+.mapa-b.on i{background:var(--ball-sun);border-color:var(--edge);color:var(--on-ball-sun)}
+.mapa-b.miss i,:root[data-theme=dark] .mapa-b.miss i{background:var(--t-coral);border-color:var(--danger);color:var(--t-coral-ink)}
+.mapa-b.bad i{border-color:var(--danger);border-style:dashed;color:var(--danger)}
+.mapa-b.cur i{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--edge)}
+
+/* ábaco no resultado: contas certas (verde) e erradas (coral) */
+.score-beads{flex:none;width:100%;margin:2px 0}
+.score-beads i{width:26px;height:26px}
+.sk-beads i.ok{background:var(--ok-fill)}
+.sk-beads i.err{background:var(--danger-fill)}
+.res-day{display:flex;flex-direction:column;gap:0}
+.res-day .sk-beads{margin:6px 0}
