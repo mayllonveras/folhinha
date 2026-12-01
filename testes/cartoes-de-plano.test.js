@@ -27,7 +27,9 @@ estado("sem assinatura",{vip:false},{quote:Q,subscription:null},(r,c)=>{
   ok(/Pagamento pelo Asaas/.test(r.nota),"frase de pagamento no rodapé");
 });
 estado("com cupom",{vip:false},{quote:QC,subscription:null},(r,c)=>{
-  ok(/BLACKFRIDAY50: R\$ 99,50 na 1ª cobrança/.test(c[2]),"cupom e valor da 1ª cobrança dentro do cartão anual");
+  ok(/Cupom BLACKFRIDAY50 aplicado/.test(c[2]),"faixa do cupom no cartão anual");
+  ok(/<s class="was"[^>]*>R\$ 199,00<\/s> R\$ 99,50/.test(c[2]),"preço cheio riscado e o preço com cupom em destaque");
+  ok(/R\$ 99,50<\/b> na 1ª cobrança\. Depois, R\$ 199,00\/ano/.test(c[2]),"diz que o cheio volta depois da 1ª cobrança");
   ok(!/cupom/.test(c[1]),"o mensal não mostra cupom que não é dele");
 });
 estado("assinatura ativa (mensal)",{vip:true},{quote:Q,subscription:{plan:"mensal",status:"ativa"}},(r,c)=>{
