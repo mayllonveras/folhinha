@@ -41,5 +41,6 @@ Testes do banco: `testes/banco/planos.sh` (usa a cópia da estrutura de produç�
 - Cupom usado não muda de tipo nem de valor e não é apagado: o /adm desativa.
 - Contra chute de códigos: 10 códigos errados por conta em 1 hora bloqueiam por 1 hora.
 - Onde fica: o pai usa o cupom na tela Planos; o professor cria e acompanha na aba Cupons do /adm.
+- **Link do cupom:** na aba Cupons do /adm, “copiar link” gera `https://SITE/?cupom=CODIGO`. Quem abre o link tem o código guardado no aparelho (`fc_cupom`, em `main.js`); depois de entrar ou criar a conta cai direto na tela Planos com o cupom já aplicado (`adult.js`, `showPlans`). O código sai do endereço na hora e só vale se for um cupom válido: as regras (prazo, limite, só contas novas) continuam todas no banco.
 
 Testes do banco dos cupons: `testes/banco/cupons.sh`.

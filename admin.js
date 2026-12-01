@@ -436,7 +436,7 @@ function cuponsHtml(){
   var rows=(CUP||[]).map(function(c){
     return '<tr><td><b>'+esc(c.code)+'</b>'+(c.note?'<div class="muted small-t">'+esc(c.note)+'</div>':'')+'</td><td>'+esc(c.text)+(c.only_new?'<div class="muted small-t">só quem não assinou</div>':'')+'</td>'+
       '<td>'+(c.valid_from?dtDay(c.valid_from):"—")+' a '+(c.valid_until?dtDay(c.valid_until):"—")+'</td><td>'+c.uses+(c.max_uses?' de '+c.max_uses:'')+(c.reserved?'<div class="muted small-t">'+c.reserved+' guardado'+(c.reserved>1?'s':'')+'</div>':'')+'</td>'+
-      '<td>'+cupStatus(c)+'</td><td><button type="button" class="link small-t" data-cedit="'+esc(c.code)+'">editar</button> · <button type="button" class="link small-t" data-ctog="'+esc(c.code)+'" data-on="'+(c.active?0:1)+'">'+(c.active?"desativar":"ativar")+'</button></td></tr>'});
+      '<td>'+cupStatus(c)+'</td><td><button type="button" class="link small-t" data-clink="'+esc(c.code)+'">copiar link</button> · <button type="button" class="link small-t" data-cedit="'+esc(c.code)+'">editar</button> ·<button type="button" class="link small-t" data-ctog="'+esc(c.code)+'" data-on="'+(c.active?0:1)+'">'+(c.active?"desativar":"ativar")+'</button></td></tr>'});
   return '<div class="panel">'+form+'</div>'+(rows.length?table(["Código","O que dá","Validade","Usos","Situação",""],rows):'<p class="muted gap">Nenhum cupom ainda.</p>');
 }
 function bindCupons(user){
@@ -463,6 +463,8 @@ function bindCupons(user){
     if(r.error){$("#cSave").disabled=false;msg.textContent=FC.err(r.error);return}
     FC.toast((CUPEDIT?"Cupom salvo: ":"Cupom criado: ")+r.data.code+" ("+r.data.text+").");CUPEDIT=null;load(user);
   };
+  /* Link do VIP com o cupom já preenchido: quem abre entra (ou cria a conta) e cai nos Planos com o cupom aplicado (main.js / adult.js) */
+  $$("[data-clink]").forEach(function(b){b.onclick=function(){FC.copy(location.origin+"/?cupom="+encodeURIComponent(b.getAttribute("data-clink")),null)}});
   $$("[data-cedit]").forEach(function(b){b.onclick=function(){CUPEDIT=(CUP||[]).filter(function(c){return c.code===b.getAttribute("data-cedit")})[0]||null;show(user);window.scrollTo(0,0)}});
   $$("[data-ctog]").forEach(function(b){b.onclick=async function(){
     var on=b.getAttribute("data-on")==="1";b.disabled=true;
