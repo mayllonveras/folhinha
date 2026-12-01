@@ -892,7 +892,8 @@ tr[hidden]{display:none}
 .plan-table th,.plan-table td{white-space:normal;overflow-wrap:break-word;hyphens:auto;vertical-align:top;padding-right:8px}
 .plan-table th:first-child,.plan-table td:first-child{width:40%}
 .ok-t{color:var(--ok);margin:4px 0 10px}
-.plan-card .cupom-faixa{align-self:flex-start;margin:2px 0 4px;padding:4px 12px;border-radius:99px;background:var(--ok);color:#fff;font-size:.85rem;font-weight:700}
+.plan-card .eyebrow{font-size:1.15rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink,inherit)}
+.plan-card .cupom-aviso{margin:0 0 4px;font-size:.78rem;color:var(--muted)}
 .plan-card .was{font-size:1rem;font-weight:500;color:var(--muted);text-decoration:line-through;margin-right:4px}
 .plan-card .cupom-txt{color:var(--ok);font-size:.95rem;margin:0 0 4px}
 p.bad{color:var(--mark)}
