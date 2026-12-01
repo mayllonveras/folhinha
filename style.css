@@ -1322,3 +1322,156 @@ button.tp-open:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .tdfams{columns:3}
   .tdmapw{grid-template-columns:minmax(0,500px) minmax(0,1fr)}
 }
+
+
+/* ======================================================================
+   Identidade "Ábaco" (marca/IDENTIDADE.md): tudo que se conta vira bolinha, nas cores da logo,
+   sobre papel quadriculado. Contorno de tinta no que dá para tocar. Vale por último: sobrepõe as regras acima.
+   ====================================================================== */
+:root{
+  --bg:#FFFFFF; --grid:#E9EDF6; --grid-2:#DCE3F1; --surface:#FFFFFF; --soft:#EEF2FA; --line:#CBD3E6; --ink:#1B2A52; --muted:#4C5975;
+  --edge:#1B2A52; --btn-line:#1B2A52; --ghost-shadow:#1B2A52;
+  --primary:#1B2A52; --primary-hover:#26406F; --on-primary:#FFFFFF; --primary-edge:#0A1123;
+  --reward:#FFB92B; --on-reward:#1B2A52; --reward-edge:#1B2A52; --reward-text:#7A4E00;
+  --block:#1B2A52; --on-block:#FFFFFF; --block-soft:#DCE4F7; --block-grid:rgba(255,255,255,.09);
+  --nav-bg:#FFFFFF;
+  --r-sm:10px; --r-md:18px; --r-lg:24px;
+  --font-ui:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Fredoka","Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"Fredoka","Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.tone-aluno{--r-md:20px;--r-lg:26px}
+:root[data-theme=dark]{
+  --bg:#0F1932; --grid:#1A2748; --grid-2:#26365C; --surface:#16223F; --soft:#1B2947; --line:#2E4170; --ink:#EAF0FB; --muted:#A9B7D6;
+  --edge:#AFC0EE; --btn-line:#0A1123; --ghost-shadow:#5D72A8;
+  --primary:#AFC0EE; --primary-hover:#C6D3F5; --on-primary:#0F1932; --primary-edge:#5D72A8;
+  --reward:#FFC94A; --on-reward:#0F1932; --reward-edge:#B98412; --reward-text:#FFD66B;
+  --block:#22386F; --on-block:#FFFFFF; --block-soft:#DCE4F7; --block-grid:rgba(255,255,255,.08);
+  --nav-bg:#0F1932;
+}
+body{font-family:var(--font-ui)}
+body:has(.tone-aluno){background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:0}
+.hero h2{font-weight:600;letter-spacing:0}
+.stat .v,.big-pts,.now .lvl,.score .big,.lu-badge,.adm-stat b,.fr-code,.tr-q,.tr-big,.tc,.key,.sk-num{font-weight:700;letter-spacing:0}
+.appbar b,.brand{font-family:var(--font-display);font-weight:600;font-size:1.3rem}
+.vipw{color:var(--coral-500)}
+:root[data-theme=dark] .vipw{color:var(--sun-500)}
+
+/* botões: pílula com contorno de tinta e borda embaixo, como tecla */
+.btn{font-family:var(--font-display);font-weight:600;border:2px solid var(--btn-line);border-radius:999px;box-shadow:0 4px 0 var(--btn-line);min-height:48px;padding:12px 24px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--btn-line)}
+.btn:hover{filter:none}
+.btn.reward,.tone-aluno .btn:not(.ghost):not(.soft):not(.danger):not(.small){background:var(--reward);color:var(--on-reward);border-color:var(--btn-line);box-shadow:0 4px 0 var(--reward-edge)}
+.tone-aluno .btn:not(.ghost):not(.soft):not(.danger):not(.small):active{box-shadow:0 2px 0 var(--reward-edge)}
+.btn.block{min-height:56px;font-size:1.2rem;padding:14px 24px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--edge);box-shadow:0 4px 0 var(--ghost-shadow)}
+.btn.soft{background:var(--soft);color:var(--ink);border-color:transparent;box-shadow:none}
+.btn.danger{background:transparent;color:var(--danger);border:2px solid var(--danger);box-shadow:none}
+.btn.small,.btn.ghost.small{min-height:40px;padding:8px 16px;box-shadow:none;font-size:.9rem}
+.btn[disabled]{opacity:.5;box-shadow:none}
+.iconbtn,.theme-btn{background:var(--surface);border:2px solid var(--edge);color:var(--ink)}
+.iconbtn:hover,.theme-btn:hover{background:var(--soft)}
+.appbar>img{border-radius:12px;box-shadow:none}
+
+/* cartões: papel branco com contorno de tinta */
+.panel,.panel.offer,.panel.rule,.packbox,.cardwrap,.adm-stat,.adm-group,.dif-card,.levelup,.up,.prizebox.show,.tr-banner,.kv{border:2px solid var(--edge)}
+.panel,.cardwrap,.adm-stat{border-radius:var(--r-md)}
+.panel.rule,.rule{background:var(--surface)}
+.panel.offer,.up,.packbox,.levelup{border-radius:var(--r-md)}
+.lvlchip{font-family:var(--font-display);font-weight:600}
+.tag{font-family:var(--font-display);font-weight:600}
+.eyebrow{font-weight:500}
+.pagehead h1{font-size:1.9rem}
+
+/* destaque do dia: lousa azul-marinho quadriculada */
+.hero{background-color:var(--block);background-image:linear-gradient(var(--block-grid) 1px,transparent 1px),linear-gradient(90deg,var(--block-grid) 1px,transparent 1px);background-size:24px 24px;color:var(--on-block);border:2px solid var(--edge);border-radius:var(--r-lg)}
+.hero.turbo{background-color:var(--turbo-a);background-image:linear-gradient(var(--block-grid) 1px,transparent 1px),linear-gradient(90deg,var(--block-grid) 1px,transparent 1px);background-size:24px 24px}
+.hero .eyebrow{color:var(--sun-300);font-family:var(--font-display);font-weight:500;letter-spacing:.04em;text-transform:uppercase;font-size:.82rem}
+.hero.turbo .eyebrow{color:var(--sun-300)}
+.hero p,.hero.turbo p{color:var(--block-soft)}
+.hero :focus-visible{outline-color:#fff}
+.hero .btn.reward{border-color:#0F1932;box-shadow:0 4px 0 #0F1932}
+.hero .btn.reward:active{box-shadow:0 2px 0 #0F1932}
+.lvh{display:flex;align-items:center;gap:12px}
+.lvball{flex:none;width:52px;height:52px;border-radius:50%;background:var(--sun-500);border:2px solid #0F1932;color:#1B2A52;display:grid;place-items:center;font:700 1.4rem/1 var(--font-display)}
+
+/* o ábaco: fileira de bolinhas num fio. As feitas deslizam para a esquerda */
+.sk-beads{flex:1;min-width:0;display:flex;align-items:center;gap:3px;padding:0 4px;margin:8px 0;background:linear-gradient(var(--edge),var(--edge)) center/100% 3px no-repeat}
+.sk-beads i{flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:var(--surface);border:2px solid var(--edge)}
+.sk-beads i.on{background:var(--ball-sun)}
+.sk-beads i.nx{margin-left:auto}
+.sk-beads i.goal:not(.on){border-style:dashed}
+.hero .sk-beads{flex:none;width:100%;margin:12px 0 8px;background:linear-gradient(#8FB0FF,#8FB0FF) center/100% 3px no-repeat}
+.hero .sk-beads i{width:28px;height:28px;background:var(--block);border-color:#8FB0FF}
+.hero.turbo .sk-beads i{background:var(--turbo-a)}
+.hero .sk-beads i.on{background:var(--sun-500);border-color:#0F1932}
+
+/* card de perseverança, no alto da tela inicial: baixinho */
+.sk-strip{padding:10px 14px 10px 12px;border-radius:var(--r-md);display:flex;flex-direction:column;gap:4px}
+.sk-row{display:flex;align-items:center;gap:12px}
+.sk-n{flex:none;display:flex;align-items:center;gap:8px}
+.sk-n b{font:700 2.75rem/1 var(--font-display);font-variant-numeric:tabular-nums}
+.sk-n span{font:600 .875rem/1.1 var(--font-display)}
+.sk-bar{flex:1;min-width:0;height:18px;border-radius:99px;border:2px solid var(--edge);background:var(--surface);overflow:hidden;margin:8px 0}
+.sk-bar i{display:block;height:100%;background:var(--ball-sun)}
+.sk-line{margin:0;font-size:.875rem;line-height:1.3}
+
+/* carimbos: o carimbo é um anel verde, torto como se batido à mão */
+.stampset{gap:8px}
+.stamp{--sz:40px;font-family:var(--font-display)}
+.stamp.on{background:var(--t-mint);border:3px solid var(--ok);color:var(--ok);font-weight:700;transform:rotate(-8deg)}
+.stamp.on:nth-child(even){transform:rotate(7deg)}
+.stamp.on:nth-child(3n){transform:rotate(-4deg)}
+.stamp{font-size:1.2rem}
+.stat .stampset{--sz:22px}
+.stamprow .stampset{--sz:26px}
+.stamp.pop{animation-name:stampIn}
+.seal{border-width:4px;font-family:var(--font-display);font-weight:700;color:var(--ok);border-color:var(--ok);outline-color:var(--ok);background:var(--t-mint)}
+.seal.no{background:none;color:var(--muted);border-color:var(--line)}
+.kv{border-radius:var(--r-md);gap:0}
+
+/* barras e trilhas */
+.bar,.track{background:var(--surface);border:2px solid var(--edge)}
+.bar{height:16px}
+.track{height:20px}
+.bar i{background:var(--mint-500)}
+
+/* folha: papel quadriculado, resposta numa caixa */
+.paper{border:2px solid var(--edge);border-radius:var(--r-lg);box-shadow:0 4px 0 var(--line);background-color:var(--surface);background-image:linear-gradient(var(--grid-2) 1px,transparent 1px),linear-gradient(90deg,var(--grid-2) 1px,transparent 1px);background-size:24px 24px}
+.sh-head{border-bottom:2px solid var(--edge)}
+.row{border-bottom:0}
+.row .q,.row .n{font-family:var(--font-num)}
+.ans input{font-family:var(--font-num);background:var(--surface);border:2px solid var(--edge);border-radius:12px;padding:4px 6px}
+.ans input:focus{outline:none;background:var(--t-sun);border-color:var(--edge);box-shadow:0 3px 0 var(--edge)}
+.row.ok .ans input{background:transparent;border-color:transparent}
+.row.bad .ans input{background:var(--t-coral);color:var(--t-coral-ink);border-color:var(--danger)}
+.sh-foot{border-top:2px solid var(--edge)}
+
+/* navegação: a aba ativa é uma bola amarela */
+.navtop{border-bottom:2px solid var(--edge)}
+.ntab{font-family:var(--font-display)}
+.ntab.on{color:var(--ink);border-bottom-color:var(--ball-sun);border-bottom-width:4px}
+.tab{font-family:var(--font-display)}
+@media (max-width:767px){
+  .navbottom{border-top:2px solid var(--edge);box-shadow:none}
+  .nbtn{font-family:var(--font-display);font-size:.8rem}
+  .nbtn .pill{width:38px;height:38px;border:2px solid transparent}
+  .nbtn.on{color:var(--ink)}
+  .nbtn.on .pill{background:var(--ball-sun);color:var(--on-ball-sun);border-color:var(--btn-line)}
+  :root[data-theme=dark] .nbtn.on .pill{color:var(--on-ball-sun)}
+}
+@media (max-width:480px){.nbtn{font-size:.7rem}}
+
+/* campos */
+.form input:not([type=checkbox]):not([type=radio]),.form select,.field input:not([type=checkbox]):not([type=radio]),.field select,.fr-add input,.linkrow input{border-color:var(--line)}
+.tab.on,.chk input:checked+span{background:var(--block);color:var(--on-block)}
+.dots4 i{border-color:var(--edge)}
+.key{background:var(--surface);border:2px solid var(--edge)}
+.key.go{background:var(--reward);color:var(--on-reward)}
+.tc{background:var(--surface);border:2px solid var(--edge)}
+.tr-ans{font-family:var(--font-display)}
+.chip-btn{border:2px solid var(--edge);background:var(--surface)}
+.chip-btn.on{background:var(--block);color:var(--on-block)}
+details.adv{border:2px dashed var(--line);background:none}
+#toast{background:var(--ink);color:var(--bg);font-weight:500}

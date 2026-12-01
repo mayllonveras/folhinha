@@ -678,7 +678,7 @@ function bloqueioEmail(){
 }
 function topbar(extra){
   var name=U.profile?esc(U.profile.name||"")+(U.profile.role==="professor"?" · professor(a)":" · responsável"):"";
-  return '<header class="appbar"><img src="icons/icon-192.png" alt=""><div class="grow"><b>Folhinha VIP</b><small>'+(extra||"Painel para pais e professores")+'</small></div>'+
+  return '<header class="appbar"><img src="icons/icon-192.png" alt=""><div class="grow"><b>Folhinha <span class="vipw">VIP</span></b><small>'+(extra||"Painel para pais e professores")+'</small></div>'+
     (U.user?'<div class="who"><span class="who-name">'+name+'</span>'+(U.admin?'<a class="iconbtn" id="admBtn" href="/adm" title="Área administrativa" aria-label="Área administrativa">'+FC.icon("shield")+'</a>':'')+'<button type="button" class="iconbtn" id="profileBtn" aria-label="Meu perfil" title="Meu perfil">'+FC.icon("user")+'</button><button class="btn ghost small" id="logout">Sair</button></div>':'')+'</header>'+mailBarHtml();
 }
 function bindTop(){var b=$("#logout");if(b)b.onclick=function(){sb.auth.signOut()};var pf=$("#profileBtn");if(pf)pf.onclick=showProfile;var mr=$("#mbResend");if(mr)mr.onclick=function(){resendConfirm(mr)}}

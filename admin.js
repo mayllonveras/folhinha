@@ -10,7 +10,7 @@ var DATA=null,ADMS=[],SET=null,SETERR=null,LEV=null,CUP=null,CUPEDIT=null,TAB="a
 function dt(s){if(!s)return "—";var d=new Date(s);return FC.pad(d.getDate())+"/"+FC.pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+FC.pad(d.getHours())+":"+FC.pad(d.getMinutes())}
 function dtDay(s){return s?dt(s).slice(0,10):"—"}
 function bar(email){
-  return '<header class="appbar"><img src="icons/icon-192.png" alt=""><div class="grow"><b>Folhinha VIP</b><small>Administração</small></div>'+
+  return '<header class="appbar"><img src="icons/icon-192.png" alt=""><div class="grow"><b>Folhinha <span class="vipw">VIP</span></b><small>Administração</small></div>'+
     (email?'<div class="who"><span class="who-name">'+esc(email)+'</span><button class="btn ghost small" id="logout">Sair</button></div>':'')+'</header>';
 }
 function bindBar(){var b=$("#logout");if(b)b.onclick=async function(){await sb.auth.signOut();login()}}

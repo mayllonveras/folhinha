@@ -66,11 +66,27 @@ function streakBody(m,st,g,qty,reached,nx,from){
     '<div class="sk-trail"'+(isGoalRow?'':' style="padding-top:22px"')+'><div class="sk-days" role="img" aria-label="'+st+' de '+g+' dias seguidos" style="--n:'+n+';--p:'+(n>1?Math.max(0,dn)/(n-1):0)+'">'+days+'</div></div>'+
     '<p class="sk-msg">'+msg+'</p><p class="sk-hint">'+hint+'</p>';
 }
-/* Card da tela inicial: a mesma trilha da tela de dias seguidos, a partir do último dia que fechou a sequência. */
+/* Fileira de bolinhas de ábaco: as feitas ficam coladas à esquerda e as que faltam à direita. Também mostra as folhas do dia no destaque. */
+function beadRow(done,total,goalLast,label){
+  var h="",first=true;
+  for(var i=0;i<total;i++){
+    var on=i<done,cls=(on?"on":"")+(!on&&first?" nx":"")+(goalLast&&i===total-1?" goal":"");
+    if(!on)first=false;
+    h+='<i'+(cls?' class="'+cls.trim()+'"':'')+'></i>';
+  }
+  return '<div class="sk-beads" role="img" aria-label="'+label+'">'+h+'</div>';
+}
+/* Card da tela inicial (no alto, baixinho): número de dias seguidos, bolinhas de ábaco até o próximo marco e uma linha de texto.
+   Mesmas metas de FC.nextMarco; a tela cheia com a figurinha continua em streakBody. */
 function streakCard(m){
-  var st=m.streak||0,nx=m.next_marco||FC.nextMarco(st);
-  return '<div class="sk sk-card">'+streakBody(m,st,nx.at,nx.packs,false,nx,st>0?(m.last_streak_day||FC.lastStreakDay(m,FC.today())):FC.today())+
-    '<p class="muted small-t sk-best">Melhor sequência: <b>'+(m.best_streak||0)+'</b> dia'+((m.best_streak||0)===1?"":"s")+'.</p></div>';
+  var st=m.streak||0,best=m.best_streak||0,nx=m.next_marco||FC.nextMarco(st);
+  var base=nx.at<=3?0:nx.at<=7?3:nx.at<=14?7:nx.at<=30?14:nx.at-30,span=nx.at-base,left=nx.at-st,qty=nx.packs;
+  var lbl=st+" dia"+(st===1?"":"s")+" seguido"+(st===1?"":"s")+". Melhor sequência: "+best+".";
+  var trail=span<=8?beadRow(Math.max(0,Math.min(span,st-base)),span,true,lbl):
+    '<div class="sk-bar" role="img" aria-label="'+lbl+'"><i style="width:'+Math.max(0,Math.min(100,(st-base)/span*100)).toFixed(1)+'%"></i></div>';
+  return '<section class="panel sk-strip" aria-label="Perseverança">'+
+    '<div class="sk-row"><div class="sk-n"><b>'+st+'</b><span>'+(st===1?"dia<br>seguido":"dias<br>seguidos")+'</span></div>'+trail+'</div>'+
+    '<p class="sk-line">Faltam <b>'+left+' dia'+(left===1?"":"s")+'</b> de estudo para <b>+'+qty+' figurinha'+(qty===1?"":"s")+'</b> extra'+(qty===1?"":"s")+'</p></section>';
 }
 function streakScreen(res,pk){
   var st=res.streak,reached=(pk.marco||0)>0,nx=res.next_marco||FC.nextMarco(st);
@@ -218,6 +234,7 @@ function mirrorHome(){
   bindPack();bindAlbum();
   if(vip){friendsLoad();TR.step="home";trLoad()}
 }
+function quotaBeads(m){return m.quota>0&&m.quota<=10?beadRow(Math.min(m.done_today,m.quota),m.quota,false,m.done_today+" de "+m.quota+" folhas feitas hoje"):""}
 function home(){
   if(isMirror())return mirrorHome();   // vários pontos do app chamam home() para redesenhar (ex.: ao fechar a figurinha nova)
   FC.setKeys(null);cur=null;clearInterval(timerId);
@@ -239,15 +256,15 @@ function home(){
   }
   var need=m.stamps_needed||5,stamps=FC.stampSet(need,m.stamps);
   var hero;
-  if(canStart)hero='<section class="hero"><span class="eyebrow">Trilha BNCC · Hoje'+(m.free_day?" · dia livre":"")+' · folha '+(m.done_today+1)+' de '+m.quota+'</span><h2>'+esc(L.name)+'</h2><p>'+status+'</p><button class="btn reward block" id="start">Começar folha '+(m.done_today+1)+'</button></section>';
-  else hero='<section class="hero"><span class="eyebrow">Trilha BNCC · Hoje</span><h2>'+(m.quota===0?"Sem folha hoje":"Meta de hoje cumprida!")+'</h2><p>'+status+'</p></section>';
+  if(canStart)hero='<section class="hero"><span class="eyebrow">Trilha BNCC · Hoje'+(m.free_day?" · dia livre":"")+' · folha '+(m.done_today+1)+' de '+m.quota+'</span><h2 class="lvh"><span class="lvball" aria-hidden="true">'+L.id+'</span>'+esc(L.name)+'</h2>'+quotaBeads(m)+'<p>'+status+'</p><button class="btn reward block" id="start">Começar folha '+(m.done_today+1)+'</button></section>';
+  else hero='<section class="hero"><span class="eyebrow">Trilha BNCC · Hoje</span><h2>'+(m.quota===0?"Sem folha hoje":"Meta de hoje cumprida!")+'</h2>'+quotaBeads(m)+'<p>'+status+'</p></section>';
   var rows=m.recent.map(function(r){
     return "<tr><td>"+FC.dm(r.day)+"</td><td>"+esc(FC.lv(r.level))+"</td><td>"+r.ok+"/"+r.total+"</td><td>"+FC.fmtTime(r.secs)+"</td><td>"+(r.advanced?'<span class="tag ok">subiu de nível</span>':r.stamp?'<span class="tag ok">carimbo do dia</span>':'')+"</td></tr>"}).join("");
   var vip=isVip(),turboCard=!FC.turboUi?"":vip?FC.turboUi.cardHtml():vipLockKid("Trilha Turbo","Treino rápido de mais, menos, vezes e dividir, com figurinha todo dia. Faz parte do plano VIP: peça para seu responsável conhecer!");
-  var inicio=offerHtml(m,L)+'<div class="duo">'+hero+turboCard+'</div>'+packPanel(m)+
+  var inicio=streakCard(m)+offerHtml(m,L)+'<div class="duo">'+hero+turboCard+'</div>'+packPanel(m)+
     '<section class="panel"><div class="split"><b>Carimbos do nível '+L.id+'</b><span class="muted small-t">'+Math.min(m.stamps,need)+' de '+need+'</span></div><div class="stamps gap">'+stamps+'</div>'+
     '<p class="muted small-t gap">Um carimbo por dia, com '+(m.normal_acertos||80)+'% ou mais de acertos de primeira. '+(vip?'Cada carimbo vale uma figurinha. ':'')+'Com '+need+' carimbos você sobe de nível.</p></section>'+
-    '<section class="panel">'+streakCard(m)+'</section>'+FC.installBox();
+    FC.installBox();
   var progresso='<section class="panel now"><span class="eyebrow">Nível atual</span><div class="lvl">'+L.id+'</div>'+
     '<div><div class="nm">'+esc(L.name)+'</div><div class="muted">'+esc(L.hint)+'</div></div>'+
     '<div class="stamps">'+stamps+'<span>'+Math.min(m.stamps,need)+' de '+need+'</span></div></section>'+
