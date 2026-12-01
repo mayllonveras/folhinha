@@ -287,7 +287,11 @@ function editPayData(pf){
     PERFIL=r.perfil||null;ov.close();FC.toast("Dados de pagamento salvos.");showProfile();
   };
 }
+/* Cupom que veio por link (?cupom=CÓDIGO, guardado em main.js). Fica guardado até a pessoa entrar; showPlans consome e aplica. */
+function cupomPendente(){try{return localStorage.getItem("fc_cupom")||""}catch(e){return ""}}
+function cupomLimpa(){try{localStorage.removeItem("fc_cupom")}catch(e){}}
 async function showPlans(){
+  var pre=cupomPendente();cupomLimpa();   // consome já aqui: se algo falhar, o botão voltar não cai de novo nesta tela
   FC.render('<p class="loading">Carregando…</p>');
   await Promise.all([loadPlan(),loadBilling()]);
   var used=PLAN?PLAN.students+" de "+PLAN.max_students+" aluno"+(PLAN.max_students===1?"":"s"):"";
@@ -303,7 +307,7 @@ async function showPlans(){
       '<p class="msg" id="cupMsg" role="alert"></p><div id="cupList"></div></div>');
   FC.nav.at("/planos");bindTop();
   $("#back").onclick=function(){if(!FC.nav.up("/"))dash()};
-  bindCoupons();bindBilling();
+  bindCoupons(pre);bindBilling();
 }
 /* ---------- cupons (migracoes/2026-11-18-cupons.sql) ----------
    Cupom de meses ou vitalício vira VIP na hora. Cupom de desconto fica guardado e vale quando a assinatura abrir. */
@@ -314,10 +318,12 @@ async function loadCoupons(){
   box.innerHTML='<ul class="plain small-t gap">'+r.data.map(function(c){
     return '<li><b>'+esc(c.code)+'</b>: '+esc(c.text)+(c.status==="reservado"?' <span class="tag ok">guardado para a assinatura</span>':c.status==="usado"?' <span class="tag">já usado na assinatura</span>':' <span class="tag ok">aplicado</span>')+'</li>'}).join("")+'</ul>';
 }
-function bindCoupons(){
+function bindCoupons(pre){
   var f=$("#cupForm");if(!f)return;
   loadCoupons();
-  f.onsubmit=async function(e){
+  f.onsubmit=redeem;
+  if(pre){$("#cupCode").value=pre;redeem({preventDefault:function(){}})}   // veio por link de cupom: já preenche e aplica, para ninguém pagar o preço cheio
+  async function redeem(e){
     e.preventDefault();
     var code=$("#cupCode").value.trim(),msg=$("#cupMsg"),btn=$("#cupBtn");
     if(!code){msg.textContent="Digite o código do cupom.";msg.className="msg bad";return}
@@ -331,7 +337,7 @@ function bindCoupons(){
     }else{
       FC.toast("Cupom aplicado: "+r.data.text+"!");showPlans();
     }
-  };
+  }
 }
 
 /* ---------- Trilha Turbo (resumo para os pais e configuração) ----------
@@ -726,6 +732,7 @@ function showAuth(tab,msg,ok){
       '<label class="radio"><input type="radio" name="role" value="professor"> Professor(a)</label></fieldset>':'')+
     '<label class="field">E-mail<input id="fEmail" type="email" autocomplete="email" required></label>'+
     '<label class="field">Senha<input id="fPass" type="password" autocomplete="'+(tab==="reg"?"new-password":"current-password")+'" required><small>Mínimo de 8 caracteres</small></label>'+
+    (cupomPendente()?'<p class="small-t ok-t">Cupom <b>'+esc(cupomPendente())+'</b> guardado: ele é aplicado assim que você entrar.</p>':'')+
     '<p class="msg'+(ok?" good":" bad")+'" id="authMsg" role="alert">'+esc(msg||"")+'</p>'+
     '<button class="btn" type="submit" id="authBtn">'+(tab==="reg"?"Criar conta":"Entrar")+'</button>'+
     (tab==="login"?'<button type="button" class="link" id="forgot">Esqueci minha senha</button>':'')+'</form></div>'+
@@ -797,6 +804,7 @@ async function dash(){
   var prof,students,sheets,tdays=null;
   try{
     if(!U.user){var g=await sb.auth.getUser();if(g.error||!g.data.user)return showAuth("login");U.user=g.data.user}
+    if(cupomPendente())return showPlans();   // chegou por um link de cupom: vai direto aos Planos com o cupom aplicado
     loadAdmin();
     var res=await Promise.all([
       q(sb.from("profiles").select("name,role,data_consent,data_consent_at").eq("id",U.user.id).maybeSingle()),
