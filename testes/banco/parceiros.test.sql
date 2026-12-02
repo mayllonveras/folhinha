@@ -1,0 +1,124 @@
+\set ON_ERROR_STOP 0
+\pset tuples_only on
+create temp table res(nome text, ok boolean, detalhe text);
+grant all on res to public;
+create function pg_temp.t(n text, c boolean, d text default '') returns void language sql as $$ insert into res values (n, coalesce(c,false), d) $$;
+create function pg_temp.err(q text) returns text language plpgsql as $$ begin execute q; return 'ok'; exception when others then return sqlerrm; end $$;
+create function pg_temp.como(u text) returns void language sql as $$ select set_config('app.uid', coalesce(u,''), false) $$;
+-- aviso do Asaas; net nulo = aviso sem netValue
+create function pg_temp.pay(evid text, ev text, pid text, sub text, cus text, val numeric, net numeric, due date) returns jsonb language sql as $$
+  select public.billing_webhook(jsonb_build_object('id', evid, 'event', ev,
+    'payment', jsonb_strip_nulls(jsonb_build_object('id', pid, 'subscription', sub, 'customer', cus, 'value', val, 'netValue', net, 'dueDate', due::text,
+      'status', 'RECEIVED', 'billingType', 'PIX', 'invoiceUrl', 'https://x/' || pid)))) $$;
+
+-- AD admin, PA parceiro, CA cliente indicado, CB cliente sem parceiro, CC cliente indicado por parceiro inativo
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000ad', 'gradematic@gmail.com', '{}'),
+  ('00000000-0000-0000-0000-0000000000a1', 'parceiro@teste.local', '{"name":"Paulo Parceiro"}'),
+  ('00000000-0000-0000-0000-0000000000a2', 'parceiro2@teste.local', '{"name":"Outro Parceiro"}');
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_save_partner('{"email":"parceiro@teste.local","name":"Paulo Parceiro","commission_pct":20,"hold_days":7}') as sp \gset
+select (:'sp'::jsonb->>'codigo') as cod, (:'sp'::jsonb->>'id') as pid \gset
+select public.admin_save_partner('{"email":"parceiro2@teste.local","name":"Outro Parceiro"}') as sp2 \gset
+select (:'sp2'::jsonb->>'codigo') as cod2, (:'sp2'::jsonb->>'id') as pid2 \gset
+select pg_temp.t('código do parceiro tem 6 caracteres', length(:'cod')=6);
+select pg_temp.t('padrões do /adm valem para parceiro novo', (select commission_pct=20 and hold_days=7 from partners where id=:'pid2'));
+select pg_temp.t('e-mail sem conta é recusado', pg_temp.err($$select public.admin_save_partner('{"email":"naoexiste@x.com","name":"Fulano"}')$$) like '%conta_nao_encontrada%');
+select pg_temp.t('mesma conta não vira parceiro duas vezes', pg_temp.err($$select public.admin_save_partner('{"email":"parceiro@teste.local","name":"Paulo"}')$$) like '%ja_e_parceiro%');
+select public.admin_save_partner(jsonb_build_object('id', :'pid2', 'active', false, 'commission_pct', 20, 'hold_days', 7));
+
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000b1', 'a@teste.local', jsonb_build_object('name', 'Maria da Silva Souza', 'partner', lower(:'cod'))),
+  ('00000000-0000-0000-0000-0000000000b2', 'b@teste.local', '{"name":"Sem Parceiro"}'),
+  ('00000000-0000-0000-0000-0000000000b3', 'c@teste.local', jsonb_build_object('name', 'Inativo Indicado', 'partner', :'cod2')),
+  ('00000000-0000-0000-0000-0000000000b4', 'parceiro@teste.local', jsonb_build_object('name', 'Paulo de novo', 'partner', :'cod')),
+  ('00000000-0000-0000-0000-0000000000b5', 'd@teste.local', '{"name":"Codigo Errado","partner":"ZZZZZZ"}');
+select pg_temp.t('cadastro com o link grava o parceiro (código em minúsculas também vale)', (select partner_id::text=:'pid' from partner_referrals where user_id='00000000-0000-0000-0000-0000000000b1'));
+select pg_temp.t('cadastro sem código não tem parceiro', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000b2'));
+select pg_temp.t('parceiro inativo não recebe indicação', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000b3'));
+select pg_temp.t('e-mail do próprio parceiro não conta', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000b4'));
+select pg_temp.t('código inexistente é ignorado e o cadastro funciona', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000b5')
+  and exists(select 1 from profiles where id='00000000-0000-0000-0000-0000000000b5'));
+select pg_temp.t('indicação não muda depois (chave única)', pg_temp.err($$insert into partner_referrals(user_id, partner_id) values ('00000000-0000-0000-0000-0000000000b1', (select id from partners limit 1))$$) like '%duplicate%');
+
+-- assinatura mensal do cliente indicado (B1) e do cliente sem parceiro (B2)
+delete from entitlements where user_id in ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2');
+select public.billing_set_customer('00000000-0000-0000-0000-0000000000b1', 'cus_a');
+select public.billing_start('00000000-0000-0000-0000-0000000000b1', 'mensal', 'cartao', 'cus_a', null, 'sub_a', 'https://x/a', public.billing_quote('00000000-0000-0000-0000-0000000000b1', 'mensal'));
+select public.billing_set_customer('00000000-0000-0000-0000-0000000000b2', 'cus_b');
+select public.billing_start('00000000-0000-0000-0000-0000000000b2', 'mensal', 'cartao', 'cus_b', null, 'sub_b', 'https://x/b', public.billing_quote('00000000-0000-0000-0000-0000000000b2', 'mensal'));
+
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.t('antes de aceitar os termos o parceiro só vê a regra', (select d->'clientes' = 'null'::jsonb and d->'totais' = 'null'::jsonb and (d->'regra'->>'pct')::numeric=20 and (d->>'termos_aceitos')='false' from (select public.partner_dashboard() d) x));
+select public.partner_accept_terms();
+select pg_temp.t('cliente em teste aparece como teste (sem assinatura ainda: grátis)', (select d->'clientes'->0->>'situacao'='gratis' from (select public.partner_dashboard() d) x));
+
+-- ---------- comissão ----------
+select pg_temp.pay('e1', 'PAYMENT_CONFIRMED', 'p1', 'sub_a', 'cus_a', 24.90, null, current_date);
+select pg_temp.t('1º aviso sem netValue: comissão sobre o valor cobrado, marcada como estimada', (select net=24.90 and not net_known and amount=4.98 and pct=20 and status='pendente' from partner_commissions where payment_id='p1'));
+select pg_temp.pay('e2', 'PAYMENT_RECEIVED', 'p1', 'sub_a', 'cus_a', 24.90, 24.19, current_date);
+select pg_temp.t('RECEIVED traz o líquido real e corrige, sem duplicar', (select count(*)=1 and min(net)=24.19 and min(amount)=4.84 and bool_and(net_known) from partner_commissions where payment_id='p1'));
+select pg_temp.pay('e3', 'PAYMENT_RECEIVED', 'pb', 'sub_b', 'cus_b', 24.90, 24.19, current_date);
+select pg_temp.t('cliente sem parceiro não gera comissão', (select count(*)=1 from partner_commissions));
+select pg_temp.t('assinatura continua funcionando (VIP e ciclo)', (select status='ativa' and paid_cycles=1 from subscriptions where asaas_subscription_id='sub_a') and public._is_vip('00000000-0000-0000-0000-0000000000b1'));
+select pg_temp.t('aviso repetido não duplica', (public.billing_webhook((select payload from billing_events where id='e2'))->>'duplicate')='true' and (select count(*)=1 from partner_commissions));
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.t('painel: pendente e cliente como assinante, só o mínimo', (select (d->'totais'->>'pendente')::numeric=4.84 and d->'clientes'->0->>'nome'='Maria S.' and d->'clientes'->0->>'situacao'='assinante'
+  and d->'clientes'->0->>'plano'='mensal' and (d->'totais'->>'assinantes')::int=1 and (d->'totais'->>'cadastros')::int=1
+  and not (d->'clientes'->0 ? 'email') and not (d->'clientes'->0 ? 'user_id') and not (d->'clientes'->0 ? 'id') from (select public.partner_dashboard() d) x));
+select pg_temp.t('parceiro não vê dados fora da regra: nenhum e-mail no painel', (select position('a@teste.local' in public.partner_dashboard()::text)=0));
+
+-- carência: libera depois dos dias
+update partner_commissions set release_at = now() - interval '1 minute' where payment_id='p1';
+select pg_temp.t('passada a carência a comissão fica liberada', (select (d->'totais'->>'liberada')::numeric=4.84 and (d->'totais'->>'pendente')::numeric=0 from (select public.partner_dashboard() d) x));
+
+-- 2º pagamento (próximo mês) e acerto
+select pg_temp.pay('e4', 'PAYMENT_RECEIVED', 'p2', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '1 month')::date);
+update partner_commissions set release_at = now() - interval '1 minute' where payment_id='p2';
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_register_payout(:'pid'::uuid, 'PIX-123', 'novembro') as po \gset
+select pg_temp.t('acerto soma as duas liberadas e marca como pagas', (:'po'::jsonb->>'valor')::numeric=9.68 and (select count(*)=2 and bool_and(payout_id is not null) from partner_commissions where status='paga'), :'po');
+select pg_temp.t('sem saldo não registra acerto', pg_temp.err($$select public.admin_register_payout('$$ || :'pid' || $$'::uuid)$$) like '%saldo_nao_positivo%');
+
+-- ---------- estorno ----------
+select pg_temp.pay('e5', 'PAYMENT_RECEIVED', 'p3', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '2 month')::date);
+select pg_temp.pay('e6', 'PAYMENT_REFUNDED', 'p3', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '2 month')::date);
+select pg_temp.t('estorno antes de pagar a comissão: cancelada', (select status='cancelada' from partner_commissions where payment_id='p3'));
+select pg_temp.pay('e7', 'PAYMENT_REFUNDED', 'p2', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '1 month')::date);
+select pg_temp.t('estorno de comissão já paga: estornada, a descontar', (select status='estornada' and settled_payout_id is null from partner_commissions where payment_id='p2'));
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.t('painel mostra o valor a descontar', (select (d->'totais'->>'a_descontar')::numeric=4.84 and (d->'totais'->>'paga')::numeric=9.68 from (select public.partner_dashboard() d) x));
+-- novo pagamento: o acerto desconta o estorno
+select pg_temp.pay('e8', 'PAYMENT_RECEIVED', 'p4', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '3 month')::date);
+update partner_commissions set release_at = now() - interval '1 minute' where payment_id='p4';
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select pg_temp.t('liberada igual ao estorno: saldo zero, sem acerto', pg_temp.err($$select public.admin_register_payout('$$ || :'pid' || $$'::uuid)$$) like '%saldo_nao_positivo%');
+select pg_temp.pay('e9', 'PAYMENT_RECEIVED', 'p5', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '4 month')::date);
+update partner_commissions set release_at = now() - interval '1 minute' where payment_id='p5';
+select public.admin_register_payout(:'pid'::uuid) as po2 \gset
+select pg_temp.t('acerto desconta o estorno anterior', (:'po2'::jsonb->>'valor')::numeric=4.84 and (:'po2'::jsonb->>'descontado')::numeric=4.84
+  and (select settled_payout_id is not null from partner_commissions where payment_id='p2'), :'po2');
+select public.admin_save_partner(jsonb_build_object('id', :'pid', 'commission_pct', 30, 'hold_days', 7));
+select pg_temp.pay('e10', 'PAYMENT_RECEIVED', 'p6', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '5 month')::date);
+select pg_temp.t('% novo vale no pagamento novo e o antigo não muda', (select pct=30 and amount=7.26 from partner_commissions where payment_id='p6') and (select pct=20 and amount=4.84 from partner_commissions where payment_id='p5'));
+select public.admin_save_partner(jsonb_build_object('id', :'pid', 'commission_pct', 30, 'hold_days', 7, 'active', false));
+select pg_temp.pay('e11', 'PAYMENT_RECEIVED', 'p7', 'sub_a', 'cus_a', 24.90, 24.19, (current_date + interval '6 month')::date);
+select pg_temp.t('parceiro inativo não gera comissão nova', not exists(select 1 from partner_commissions where payment_id='p7'));
+
+-- ---------- /adm e permissões ----------
+select pg_temp.t('admin lista parceiros com totais', (select jsonb_array_length(public.admin_partners())=2 and public.admin_partners()->0 ? 'totais'));
+select pg_temp.t('admin vê o detalhe do parceiro', (select jsonb_array_length(public.admin_partner_detail(:'pid'::uuid)->'clientes')=1));
+select pg_temp.como('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.t('quem não é parceiro não abre o painel', pg_temp.err($$select public.partner_dashboard()$$) like '%nao_e_parceiro%');
+select pg_temp.t('quem não é admin não usa as funções do /adm', pg_temp.err($$select public.admin_partners()$$) like '%sem_permissao%'
+  and pg_temp.err($$select public.admin_register_payout(gen_random_uuid())$$) like '%sem_permissao%');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.t('um parceiro não vê o outro (o painel só traz os dados dele)', (select d->>'codigo'=:'cod2' and (d->'totais' = 'null'::jsonb) from (select public.partner_dashboard() d) x));
+select pg_temp.t('tabelas e funções internas fechadas para o site', not has_table_privilege('authenticated', 'public.partners', 'select') and not has_table_privilege('anon', 'public.partner_commissions', 'select')
+  and not has_table_privilege('authenticated', 'public.partner_referrals', 'select')
+  and not has_function_privilege('authenticated', 'public._partner_event(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.billing_webhook(jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.partner_dashboard()', 'execute') and has_function_privilege('authenticated', 'public.partner_dashboard()', 'execute')
+  and has_function_privilege('service_role', 'public.billing_webhook(jsonb)', 'execute'));
+
+select case when ok then 'ok    ' else 'FALHOU' end||' | '||nome||case when detalhe<>'' and not ok then ' ['||detalhe||']' else '' end from res order by ok, nome;
+select 'TOTAL: '||count(*)||' verificações, '||count(*) filter (where not ok)||' falha(s)' from res;

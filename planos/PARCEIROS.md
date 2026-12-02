@@ -1,12 +1,13 @@
 # Parceiros de venda (proposta)
 
-Decisões do professor (02/12/2026) e desenho proposto. Ainda não implementado.
+Decisões do professor (02/12/2026) e desenho. Banco pronto e testado em `migracoes/2026-12-02-parceiros.sql` (NÃO aplicada em produção); telas ainda não feitas.
 
 ## Decisões
 
 - **Base da comissão:** valor líquido recebido do Asaas (valor pago menos a taxa).
 - **Duração:** recorrente, enquanto o cliente indicado continuar pagando (mensal ou anual).
 - **Pagamento ao parceiro:** fase 1 manual com registro (o professor paga por Pix e marca como pago no /adm); o banco já nasce pronto para ligar o split do Asaas depois.
+- **Cupom próprio do parceiro:** não. **Carência:** 7 dias. **Termos:** o parceiro aceita no primeiro acesso (sem aceitar, só vê a regra).
 - **Privacidade:** o parceiro vê o mínimo do cliente. Nada das crianças, nem e-mail ou telefone.
 
 ## Como funciona
@@ -43,8 +44,9 @@ Lista de parceiros, clientes de cada um, comissões por status, botão "registra
 - Gatilho no tratamento de `PAYMENT_CONFIRMED/RECEIVED` e `PAYMENT_REFUNDED/CHARGEBACK` em `_billing_event`.
 - Testes no padrão `testes/banco/*.sh`.
 
-## Pontos em aberto
+## Situação
 
-- Valor líquido: o Asaas manda `netValue` no webhook? (confirmar no payload real)
-- Parceiro poderá ter também um cupom próprio (desconto para o cliente dele)?
-- Contrato/termos simples para o parceiro aceitar no primeiro acesso.
+- Banco: feito, 35 verificações em `testes/banco/parceiros.sh`.
+- Falta: telas (aba Parceiros no /adm, painel /parceiro, `?p=CODIGO` no `main.js` e metadado `partner` no `signUp` do `adult.js`), texto dos termos e aplicar a migração.
+- Se o aviso do Asaas não trouxer `netValue`, a comissão sai sobre o valor cobrado e fica marcada como estimada até chegar o líquido.
+- Auto-indicação: o e-mail do próprio parceiro é barrado; uma segunda conta com outro e-mail só se detecta olhando a lista no /adm.
