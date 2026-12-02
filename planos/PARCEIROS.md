@@ -1,0 +1,50 @@
+# Parceiros de venda (proposta)
+
+Decisões do professor (02/12/2026) e desenho proposto. Ainda não implementado.
+
+## Decisões
+
+- **Base da comissão:** valor líquido recebido do Asaas (valor pago menos a taxa).
+- **Duração:** recorrente, enquanto o cliente indicado continuar pagando (mensal ou anual).
+- **Pagamento ao parceiro:** fase 1 manual com registro (o professor paga por Pix e marca como pago no /adm); o banco já nasce pronto para ligar o split do Asaas depois.
+- **Privacidade:** o parceiro vê o mínimo do cliente. Nada das crianças, nem e-mail ou telefone.
+
+## Como funciona
+
+1. **Cadastro (/adm, aba Parceiros):** nome, e-mail de acesso, % de comissão (padrão em `app_settings`, editável por parceiro), carência, ativo ou não. O parceiro ganha um código e o link `https://SITE/?p=CODIGO`.
+2. **Atribuição:** quem abre o link tem o código guardado no aparelho (mesmo mecanismo do `fc_cupom`). Ao criar a conta, o banco grava `partner_id` na conta, uma única vez e para sempre (não muda depois). Auto-indicação (e-mail do parceiro) é bloqueada.
+3. **Comissão:** cada pagamento confirmado (`payments`) de cliente indicado gera uma linha em `partner_commissions` com valor líquido, % congelado na hora, valor da comissão e status.
+   - `pendente`: dentro dos 7 dias de arrependimento (o mesmo prazo da indicação).
+   - `liberada`: passou o prazo, pode ser paga.
+   - `paga`: o professor registrou o Pix (data e comprovante).
+   - `cancelada`: estorno ou chargeback. Se já estava paga, vira saldo negativo descontado no próximo acerto.
+4. **Mudar o %:** vale só para pagamentos futuros; o que já foi gerado não muda.
+5. **Cupom e indicação convivem:** o desconto do cupom já está no valor pago, então a comissão incide sobre o que realmente entrou.
+
+## Painel do parceiro (/parceiro)
+
+Login normal do Supabase, com papel de parceiro (tabela `partners`, vinculada ao `auth.users`). Só enxerga as próprias linhas, por RLS e funções `security definer`.
+
+- **Resumo:** cadastros, em teste, VIP ativos, cancelados, comissão pendente, liberada e paga, link para copiar.
+- **Lista de clientes (mínimo):** primeiro nome e inicial do sobrenome do responsável, data de cadastro, plano, situação (teste, VIP, cancelado), comissão gerada.
+- **Extrato:** cada comissão com data, valor líquido, %, status; acertos pagos com data.
+- **Transparência:** a regra (%, base, carência) aparece escrita no painel.
+
+## Admin (/adm)
+
+Lista de parceiros, clientes de cada um, comissões por status, botão "registrar pagamento" (gera um acerto com as liberadas), exportação CSV.
+
+## Banco (resumo)
+
+- `partners(id, user_id, name, code, commission_pct, hold_days, active)`
+- `profiles/contas.partner_id` (ou tabela `partner_referrals(user_id, partner_id, created_at)`, imutável)
+- `partner_commissions(id, partner_id, payment_id, net_value, pct, amount, status, release_at)`
+- `partner_payouts(id, partner_id, amount, paid_at, receipt, note)`
+- Gatilho no tratamento de `PAYMENT_CONFIRMED/RECEIVED` e `PAYMENT_REFUNDED/CHARGEBACK` em `_billing_event`.
+- Testes no padrão `testes/banco/*.sh`.
+
+## Pontos em aberto
+
+- Valor líquido: o Asaas manda `netValue` no webhook? (confirmar no payload real)
+- Parceiro poderá ter também um cupom próprio (desconto para o cliente dele)?
+- Contrato/termos simples para o parceiro aceitar no primeiro acesso.
