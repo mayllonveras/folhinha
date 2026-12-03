@@ -111,8 +111,22 @@ function regra(d){
     '<li>O pagamento é feito por Pix, e cada acerto aparece abaixo com data e comprovante.</li></ul></div>';
 }
 
+/* O que a Folhinha VIP definiu para os indicados e para o próprio parceiro (só leitura: quem decide e edita é a administração). */
+function vantagens(d){
+  var v=d.vantagens;if(!v)return "";
+  var i=v.indicados,p=v.parceiro,k=p.tipo,val=Number(p.valor);
+  var ind=[];
+  ind.push(i.cupom?'<li><b>'+esc(i.cupom_texto)+'</b> (cupom '+esc(i.cupom)+'), aplicado automaticamente pelo seu link.</li>':'<li>Sem cupom de desconto pelo link.</li>');
+  ind.push('<li><b>'+i.teste_dias+' dias</b> de teste VIP grátis'+(i.teste_dias>14?' (mais que os 14 dias normais)':'')+'.</li>');
+  var eu=k==="nenhum"?"Nenhum privilégio de usuário definido.":
+    (k==="vitalicio"?"VIP vitalício":k==="meses"?"VIP por "+val+" mês(es)":k==="percentual"?val+"% de desconto na sua assinatura":brl(val)+" de desconto na sua assinatura")+(p.concedido?" (já ativo na sua conta).":" (é ativado na sua conta no primeiro acesso).");
+  return '<div class="panel"><h2>Vantagens</h2><h3>Para quem você indicar</h3><ul class="small-t">'+ind.join("")+'</ul>'+
+    '<h3>Para você</h3><p class="small-t">'+esc(eu)+'</p>'+
+    '<p class="small-t muted">Estas vantagens são definidas pela Folhinha VIP e podem mudar; mudanças valem só para quem se cadastrar depois.</p></div>';
+}
+
 function terms(user,d){
-  FC.render(bar(user.email)+'<div class="section-head"><h1>Olá, '+esc(d.nome)+'</h1></div>'+regra(d)+
+  FC.render(bar(user.email)+'<div class="section-head"><h1>Olá, '+esc(d.nome)+'</h1></div>'+regra(d)+vantagens(d)+
     '<div class="panel"><h2>Termos da parceria</h2><ol class="small-t">'+TERMOS.map(function(t){return '<li>'+esc(t)+'</li>'}).join("")+'</ol>'+
     '<label class="inline-chk"><input type="checkbox" id="tOk"> Li e aceito os termos.</label>'+
     '<p class="msg bad" id="tMsg" role="alert"></p><div class="actions"><button class="btn" id="tBtn" disabled>Aceitar e entrar no painel</button></div></div>');
@@ -140,7 +154,7 @@ function show(user,d){
     '<div class="adm-stats">'+stat(t.cadastros,"cadastros")+stat(t.assinantes,"assinantes")+stat(t.em_teste,"em teste")+stat(t.cancelados,"cancelados")+
       stat(brl(t.pendente),"em carência")+stat(brl(t.liberada),"liberada para receber")+stat(brl(t.paga),"já recebido")+
       (Number(t.a_descontar)>0?stat(brl(t.a_descontar),"a descontar (estornos)"):"")+'</div>'+
-    regra(d)+
+    regra(d)+vantagens(d)+
     '<div class="panel"><h2>Clientes que vieram por você</h2><p class="small-t muted">Por privacidade, mostramos só o primeiro nome com a inicial do sobrenome.</p>'+table(["Cliente","Cadastro","Plano","Situação","Comissão gerada"],cli)+'</div>'+
     '<div class="panel"><h2>Comissões</h2>'+table(["Data","Valor líquido","%","Comissão","Situação"],com)+'</div>'+
     '<div class="panel"><h2>Pagamentos recebidos</h2>'+table(["Data","Valor","Comprovante","Observação"],ac)+'</div>');

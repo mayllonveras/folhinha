@@ -189,5 +189,13 @@ select pg_temp.t('privilégio definido depois, com conta já ligada, é concedid
 select pg_temp.t('admin vê privilégio e benefícios na lista', (select bool_and(true) from jsonb_to_recordset(public.admin_partners()) as x(id uuid, privilegio text, privilegio_concedido boolean, cupom_indicados text, teste_dias_indicados int)
   where id=:'pidv'::uuid and cupom_indicados='AMIGO20' and teste_dias_indicados=30 and privilegio_concedido));
 
+-- ---------- painel do parceiro mostra as vantagens (só leitura) ----------
+select pg_temp.como('00000000-0000-0000-0000-0000000000e1');
+select pg_temp.t('painel do parceiro mostra o cupom, o teste dos indicados e o privilégio', (select d->'vantagens'->'indicados'->>'cupom'='AMIGO20' and (d->'vantagens'->'indicados'->>'cupom_texto') ilike '%20%'
+  and (d->'vantagens'->'indicados'->>'teste_dias')::int=30 and d->'vantagens'->'parceiro'->>'tipo'='meses' and (d->'vantagens'->'parceiro'->>'concedido')='true' from (select public.partner_dashboard() d) x));
+select pg_temp.como('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.t('parceiro sem cupom mostra o teste padrão de 14 dias', (select d->'vantagens'->'indicados'->>'cupom' is null and (d->'vantagens'->'indicados'->>'teste_dias')::int=14 from (select public.partner_dashboard() d) x));
+select pg_temp.t('o parceiro não consegue mudar as vantagens', pg_temp.err($$select public.admin_save_partner('{"id":"00000000-0000-0000-0000-000000000000","perk_kind":"vitalicio"}')$$) like '%sem_permissao%');
+
 select case when ok then 'ok    ' else 'FALHOU' end||' | '||nome||case when detalhe<>'' and not ok then ' ['||detalhe||']' else '' end from res order by ok, nome;
 select 'TOTAL: '||count(*)||' verificações, '||count(*) filter (where not ok)||' falha(s)' from res;

@@ -483,6 +483,7 @@ function bindCupons(user){
    (menos estornos a descontar) e guarda data e comprovante, que o parceiro vê no painel dele. */
 function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
 var PCOM={pendente:"em carência",liberada:"liberada",paga:"paga",cancelada:"cancelada",estornada:"estornada"};
+function cupTxt(code){var c=(CUP||[]).filter(function(x){return x.code===code})[0];return c?c.text:""}
 var PERK={nenhum:"Nenhum",vitalicio:"VIP vitalício",meses:"VIP por N meses",percentual:"Desconto em % na assinatura",valor:"Desconto em R$ na assinatura"};
 function perkText(p){
   var k=p.privilegio,v=Number(p.privilegio_valor);
@@ -511,7 +512,7 @@ function parceirosHtml(){
     var t=p.totais;
     return '<tr><td><b>'+esc(p.nome)+'</b><div class="muted small-t">'+esc(p.email)+'</div></td><td><b>'+esc(p.codigo)+'</b><div><button type="button" class="link small-t" data-plink="'+esc(p.codigo)+'">copiar link</button></div></td>'+
       '<td>'+esc(String(p.pct).replace(".",","))+'%<div class="muted small-t">carência '+p.carencia_dias+' d</div></td>'+
-      '<td>'+esc(perkText(p))+'<div class="muted small-t">indicados: '+(p.cupom_indicados?esc(p.cupom_indicados):"sem cupom")+(p.teste_dias_indicados?" · teste "+p.teste_dias_indicados+" d":"")+'</div></td>'+
+      '<td>'+esc(perkText(p))+'<div class="muted small-t">indicados: '+(p.cupom_indicados?esc(p.cupom_indicados)+(cupTxt(p.cupom_indicados)?" ("+esc(cupTxt(p.cupom_indicados))+")":""):"sem cupom")+(p.teste_dias_indicados?" · teste "+p.teste_dias_indicados+" d":"")+'</div></td>'+
       '<td>'+t.cadastros+' cadastros<div class="muted small-t">'+t.assinantes+' assinantes · '+t.em_teste+' em teste · '+t.cancelados+' cancelados</div></td>'+
       '<td>'+brl(t.liberada)+' liberada'+(Number(t.a_descontar)>0?' − '+brl(t.a_descontar)+' a descontar':'')+'<div class="muted small-t">'+brl(t.pendente)+' em carência · '+brl(t.paga)+' paga</div></td>'+
       '<td>'+(p.ativo?'<span class="tag ok">ativo</span>':'<span class="tag">pausado</span>')+(p.tem_conta?'':'<div class="muted small-t">ainda sem acesso</div>')+(p.tem_conta&&!p.termos_aceitos?'<div class="muted small-t">termos não aceitos</div>':'')+'</td>'+
@@ -520,7 +521,7 @@ function parceirosHtml(){
   var det="";
   if(PARDET){
     var p=PAR.filter(function(x){return x.id===PARDET.id})[0]||{nome:""},t=PARDET.d.totais,saldo=Number(t.liberada)-Number(t.a_descontar);
-    det='<div class="panel"><h2>'+esc(p.nome)+'</h2><div class="actions"><button class="btn" id="pPay"'+(saldo>0?'':' disabled')+'>Registrar acerto ('+brl(saldo)+')</button><button class="btn ghost" id="pClose">Fechar</button></div>'+
+    det='<div class="panel"><h2>'+esc(p.nome)+'</h2><ul class="small-t"><li>Privilégio do parceiro: '+esc(perkText(p))+'</li><li>Cupom dos indicados: '+(p.cupom_indicados?esc(p.cupom_indicados)+(cupTxt(p.cupom_indicados)?" — "+esc(cupTxt(p.cupom_indicados)):""):"nenhum")+'</li><li>Teste VIP dos indicados: '+(p.teste_dias_indicados?p.teste_dias_indicados+" dias":"padrão")+'</li><li>Comissão: '+esc(String(p.pct).replace(".",","))+'% · carência '+p.carencia_dias+' dias</li></ul><div class="actions"><button class="btn ghost" id="pEditHere" data-pedit="'+p.id+'">Editar vantagens e comissão</button><button class="btn" id="pPay"'+(saldo>0?'':' disabled')+'>Registrar acerto ('+brl(saldo)+')</button><button class="btn ghost" id="pClose">Fechar</button></div>'+
       '<h3>Clientes</h3>'+table(["Cliente","Cadastro","Plano","Situação","Comissão"],PARDET.d.clientes.map(function(c){return '<tr><td>'+esc(c.nome)+'</td><td>'+esc(c.cadastro)+'</td><td>'+esc(c.plano||"—")+'</td><td>'+esc(c.situacao)+'</td><td>'+brl(c.comissao)+'</td></tr>'}))+
       '<h3>Comissões</h3>'+table(["Data","Líquido","%","Comissão","Situação"],PARDET.d.comissoes.map(function(c){return '<tr><td>'+esc(c.data)+'</td><td>'+brl(c.liquido)+(c.liquido_confirmado?"":" (estimado)")+'</td><td>'+esc(c.pct)+'%</td><td>'+brl(c.valor)+'</td><td>'+esc(PCOM[c.status]||c.status)+'</td></tr>'}))+
       '<h3>Acertos</h3>'+table(["Data","Valor","Comprovante","Observação"],PARDET.d.acertos.map(function(a){return '<tr><td>'+esc(a.data)+'</td><td>'+brl(a.valor)+'</td><td>'+esc(a.comprovante||"—")+'</td><td>'+esc(a.obs||"")+'</td></tr>'}))+'</div>';
