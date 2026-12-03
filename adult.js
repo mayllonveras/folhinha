@@ -1716,12 +1716,25 @@ async function loadTrades(id){
   var box=$("#trAdBox");if(!box)return;
   var r=await sb.rpc("adult_trades",{p_student:id});
   if(r.error){box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div><p class="muted">Não deu para carregar.</p>';return}
-  var nm=function(t,sl){return esc(FC.stickerInfo(t,sl).name)+' <span class="muted small-t">('+esc(FC.theme(t).name)+')</span>'};
-  var rows=r.data.map(function(x){
-    var nms=function(l,recv){return (l||[]).map(function(y){return nm(recv?(y.to||y.theme):y.theme,y.slot)}).join(", ")};   // o que chega vem convertido para o álbum de destino
-    var st=x.status==="aceita"?"trocou":x.status==="recusada"?(x.sent?"pedido recusado por":"recusou o pedido de"):(x.sent?"pedido esperando resposta de":"pedido recebido de");
-    return '<li class="fr-row"><span class="grow"><b>'+FC.dm(String(x.at).slice(0,10))+'</b> · '+st+' <b>'+esc(x.friend)+'</b><br><span class="small-t">'+(x.status==="aceita"?'deu '+nms(x.gave)+' e recebeu '+nms(x.got,1):'trocaria '+nms(x.gave)+' por '+nms(x.got,1))+'</span></span></li>'}).join("");
-  box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div>'+(rows?'<ul class="plain">'+rows+'</ul>':'<p class="muted">Ainda sem trocas.</p>')+'<p class="muted small-t gap">Últimas 50. Só para consulta.</p>';
+  /* Cada troca vira um cartão com as figurinhas de verdade (o que saiu e o que chegou). Pendentes primeiro, depois as feitas e as recusadas. */
+  var list=r.data||[],total=list.length;
+  function side(titulo,l,recv){
+    return '<div class="trade-side"><div class="eyebrow">'+titulo+'</div><div class="album trade-album">'+(l||[]).map(function(y){
+      return FC.stickerHtml(recv?(y.to||y.theme):y.theme,y.slot,{noflip:true})}).join("")+'</div></div>';
+  }
+  function card(x){
+    var feita=x.status==="aceita",pend=x.status==="pendente",rec=x.status==="recusada";
+    var tag=feita?'<span class="tag ok">Trocou</span>':pend?'<span class="tag warn">'+(x.sent?"Esperando resposta":"Pedido recebido")+'</span>':'<span class="tag bad">'+(x.sent?"Recusado":"Recusou")+'</span>';
+    var quem=feita?'Troca com <b>'+esc(x.friend)+'</b>':x.sent?'Pedido para <b>'+esc(x.friend)+'</b>':'Pedido de <b>'+esc(x.friend)+'</b>';
+    return '<div class="panel trade-card"><div class="split"><span>'+quem+' <span class="muted small-t">· '+FC.dm(String(x.at).slice(0,10))+'</span></span>'+tag+'</div>'+
+      '<div class="trade-sides">'+side(feita?"Saiu":"Oferecia",x.gave,false)+'<span class="trade-arrow" aria-hidden="true">'+FC.icon("swap")+'</span>'+side(feita?"Chegou":"Queria",x.got,true)+'</div></div>';
+  }
+  function group(titulo,fn){var l=list.filter(fn);return l.length?'<div class="eyebrow gap">'+titulo+' ('+l.length+')</div>'+l.map(card).join(""):""}
+  var feitas=list.filter(function(x){return x.status==="aceita"}).length;
+  box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div>'+(total?
+    '<p class="small-t alb-sum"><b>'+feitas+'</b> troca'+(feitas===1?'':'s')+' feita'+(feitas===1?'':'s')+(total>feitas?' · '+(total-feitas)+' pedido'+(total-feitas===1?'':'s')+' (esperando ou recusado)':'')+'</p>'+
+    group("Esperando resposta",function(x){return x.status==="pendente"})+group("Trocas feitas",function(x){return x.status==="aceita"})+group("Pedidos recusados",function(x){return x.status==="recusada"})+
+    '<p class="muted small-t gap">Últimas 50. Só para consulta.</p>':'<p class="muted">Ainda sem trocas.</p>');
 }
 async function loadSlow(id){
   var box=$("#slowBox");if(!box)return;
