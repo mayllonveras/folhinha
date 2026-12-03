@@ -5,7 +5,7 @@
 var FC=window.FC,$=FC.$,$$=FC.$$,esc=FC.esc,sb=FC.sb;
 function catalogo(){return (FC.EX||[]).concat(FC.G1||[],FC.G2||[],FC.G3||[],FC.G4||[],FC.G5||[])}
 function porId(id){return catalogo().filter(function(e){return e.id===id})[0]}
-var DATA=null,ADMS=[],SET=null,SETERR=null,LEV=null,CUP=null,CUPEDIT=null,TAB="alunos",FILTER="";
+var DATA=null,ADMS=[],SET=null,SETERR=null,LEV=null,CUP=null,CUPEDIT=null,PAR=null,PARDET=null,TAB="alunos",FILTER="";
 
 function dt(s){if(!s)return "—";var d=new Date(s);return FC.pad(d.getDate())+"/"+FC.pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+FC.pad(d.getHours())+":"+FC.pad(d.getMinutes())}
 function dtDay(s){return s?dt(s).slice(0,10):"—"}
@@ -16,7 +16,7 @@ function bar(email){
 function bindBar(){var b=$("#logout");if(b)b.onclick=async function(){await sb.auth.signOut();login()}}
 
 /* Endereços da administração: #/ (alunos), #/contas, #/cupons, #/parametros, #/exercicios, #/folhas. */
-var TABS_ADM=["alunos","contas","cupons","parametros","exercicios","folhas"],ADMU=null;
+var TABS_ADM=["alunos","contas","cupons","parceiros","parametros","exercicios","folhas"],ADMU=null;
 function admPath(tab){return tab==="alunos"?"/":"/"+tab}
 function admRoute(path){
   var t=path==="/"?"alunos":path.slice(1);
@@ -70,6 +70,8 @@ async function load(user){
   ADMS=ar.error?null:ar.data;
   var cr=await sb.rpc("admin_coupons");   /* só existe depois da migração dos cupons */
   CUP=cr.error?null:cr.data;
+  var pr=await sb.rpc("admin_partners");   /* só existe depois da migração dos parceiros */
+  PAR=pr.error?null:pr.data;
   show(user);
 }
 
@@ -474,6 +476,82 @@ function bindCupons(user){
   }});
 }
 
+/* ---------- parceiros (migracoes/2026-12-02-parceiros.sql) ----------
+   O parceiro precisa ter uma conta já cadastrada (e-mail). A comissão é sobre o valor líquido do Asaas, a cada pagamento do indicado;
+   a % de cada comissão fica congelada na hora, então mudar a % só vale dali em diante. "Registrar acerto" paga as comissões liberadas
+   (menos estornos a descontar) e guarda data e comprovante, que o parceiro vê no painel dele. */
+function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
+var PCOM={pendente:"em carência",liberada:"liberada",paga:"paga",cancelada:"cancelada",estornada:"estornada"};
+function parceirosHtml(){
+  var form='<form id="parForm" class="form" novalidate><h2>Novo parceiro</h2>'+
+    '<div class="two"><label class="field">E-mail da conta<input id="pEmail" type="email" autocomplete="off" placeholder="a conta já precisa existir"></label>'+
+    '<label class="field">Nome<input id="pNome" maxlength="80" autocomplete="off"></label></div>'+
+    '<div class="two"><label class="field">Comissão (%)<input id="pPct" type="number" min="1" max="100" step="0.01" inputmode="decimal" placeholder="vazio = padrão (20)"></label>'+
+    '<label class="field">Carência (dias)<input id="pHold" type="number" min="0" max="90" inputmode="numeric" placeholder="vazio = padrão (7)"></label></div>'+
+    '<p class="msg bad" id="pMsg" role="alert"></p><div class="actions"><button class="btn" type="submit" id="pSave">Cadastrar parceiro</button></div></form>';
+  var rows=PAR.map(function(p){
+    var t=p.totais;
+    return '<tr><td><b>'+esc(p.nome)+'</b><div class="muted small-t">'+esc(p.email)+'</div></td><td><b>'+esc(p.codigo)+'</b><div><button type="button" class="link small-t" data-plink="'+esc(p.codigo)+'">copiar link</button></div></td>'+
+      '<td>'+esc(String(p.pct).replace(".",","))+'%<div class="muted small-t">carência '+p.carencia_dias+' d</div></td>'+
+      '<td>'+t.cadastros+' cadastros<div class="muted small-t">'+t.assinantes+' assinantes · '+t.em_teste+' em teste · '+t.cancelados+' cancelados</div></td>'+
+      '<td>'+brl(t.liberada)+' liberada'+(Number(t.a_descontar)>0?' − '+brl(t.a_descontar)+' a descontar':'')+'<div class="muted small-t">'+brl(t.pendente)+' em carência · '+brl(t.paga)+' paga</div></td>'+
+      '<td>'+(p.ativo?'<span class="tag ok">ativo</span>':'<span class="tag">pausado</span>')+(p.termos_aceitos?'':'<div class="muted small-t">termos não aceitos</div>')+'</td>'+
+      '<td><button type="button" class="link small-t" data-pdet="'+p.id+'">ver detalhe</button> · <button type="button" class="link small-t" data-ppct="'+p.id+'">mudar %</button> · '+
+      '<button type="button" class="link small-t" data-ptog="'+p.id+'" data-on="'+(p.ativo?0:1)+'">'+(p.ativo?"pausar":"ativar")+'</button></td></tr>'});
+  var det="";
+  if(PARDET){
+    var p=PAR.filter(function(x){return x.id===PARDET.id})[0]||{nome:""},t=PARDET.d.totais,saldo=Number(t.liberada)-Number(t.a_descontar);
+    det='<div class="panel"><h2>'+esc(p.nome)+'</h2><div class="actions"><button class="btn" id="pPay"'+(saldo>0?'':' disabled')+'>Registrar acerto ('+brl(saldo)+')</button><button class="btn ghost" id="pClose">Fechar</button></div>'+
+      '<h3>Clientes</h3>'+table(["Cliente","Cadastro","Plano","Situação","Comissão"],PARDET.d.clientes.map(function(c){return '<tr><td>'+esc(c.nome)+'</td><td>'+esc(c.cadastro)+'</td><td>'+esc(c.plano||"—")+'</td><td>'+esc(c.situacao)+'</td><td>'+brl(c.comissao)+'</td></tr>'}))+
+      '<h3>Comissões</h3>'+table(["Data","Líquido","%","Comissão","Situação"],PARDET.d.comissoes.map(function(c){return '<tr><td>'+esc(c.data)+'</td><td>'+brl(c.liquido)+(c.liquido_confirmado?"":" (estimado)")+'</td><td>'+esc(c.pct)+'%</td><td>'+brl(c.valor)+'</td><td>'+esc(PCOM[c.status]||c.status)+'</td></tr>'}))+
+      '<h3>Acertos</h3>'+table(["Data","Valor","Comprovante","Observação"],PARDET.d.acertos.map(function(a){return '<tr><td>'+esc(a.data)+'</td><td>'+brl(a.valor)+'</td><td>'+esc(a.comprovante||"—")+'</td><td>'+esc(a.obs||"")+'</td></tr>'}))+'</div>';
+  }
+  return '<div class="panel">'+form+'</div>'+(rows.length?table(["Parceiro","Código","Comissão","Clientes","Saldo","Situação",""],rows):'<p class="muted gap">Nenhum parceiro ainda.</p>')+det;
+}
+function bindParceiros(user){
+  var f=$("#parForm");if(!f)return;
+  function find(id){return PAR.filter(function(p){return p.id===id})[0]}
+  f.onsubmit=async function(e){
+    e.preventDefault();var msg=$("#pMsg");
+    var p={email:$("#pEmail").value.trim(),name:$("#pNome").value.trim()};
+    if(!p.email||p.name.length<2){msg.textContent="Informe o e-mail da conta e o nome.";return}
+    if($("#pPct").value)p.commission_pct=Number($("#pPct").value);
+    if($("#pHold").value)p.hold_days=Number($("#pHold").value);
+    $("#pSave").disabled=true;
+    var r=await sb.rpc("admin_save_partner",{p:p});
+    if(r.error){$("#pSave").disabled=false;msg.textContent=FC.err(r.error);return}
+    FC.toast("Parceiro cadastrado. Código: "+r.data.codigo+".");load(user);
+  };
+  $$("[data-plink]").forEach(function(b){b.onclick=function(){FC.copy(location.origin+"/?p="+encodeURIComponent(b.getAttribute("data-plink")),null)}});
+  $$("[data-pdet]").forEach(function(b){b.onclick=async function(){
+    var id=b.getAttribute("data-pdet");b.disabled=true;
+    var r=await sb.rpc("admin_partner_detail",{p_id:id});
+    if(r.error){b.disabled=false;return FC.toast(FC.err(r.error),true)}
+    PARDET={id:id,d:r.data};show(user);
+  }});
+  $$("[data-ppct]").forEach(function(b){b.onclick=async function(){
+    var p=find(b.getAttribute("data-ppct")),v=window.prompt("Nova comissão (%) de "+p.nome+". Vale só para pagamentos futuros.",p.pct);
+    if(v===null)return;var n=Number(String(v).replace(",","."));
+    if(!(n>0&&n<=100))return FC.toast("Informe um número de 1 a 100.",true);
+    var r=await sb.rpc("admin_save_partner",{p:{id:p.id,commission_pct:n,hold_days:p.carencia_dias}});
+    if(r.error)return FC.toast(FC.err(r.error),true);
+    FC.toast("Comissão mudada para "+n+"%.");load(user);
+  }});
+  $$("[data-ptog]").forEach(function(b){b.onclick=async function(){
+    var p=find(b.getAttribute("data-ptog")),on=b.getAttribute("data-on")==="1";b.disabled=true;
+    var r=await sb.rpc("admin_save_partner",{p:{id:p.id,commission_pct:p.pct,hold_days:p.carencia_dias,active:on}});
+    if(r.error){b.disabled=false;return FC.toast(FC.err(r.error),true)}
+    FC.toast(on?"Parceiro ativado.":"Parceiro pausado: não recebe indicação nem comissão nova.");load(user);
+  }});
+  var cl=$("#pClose");if(cl)cl.onclick=function(){PARDET=null;show(user)};
+  var py=$("#pPay");if(py)py.onclick=async function(){
+    var rc=window.prompt("Comprovante do Pix (código ou observação curta):");if(rc===null)return;
+    var r=await sb.rpc("admin_register_payout",{p_partner:PARDET.id,p_receipt:rc.trim(),p_note:""});
+    if(r.error)return FC.toast(/saldo_nao_positivo/.test(r.error.message||"")?"Não há saldo positivo para acertar.":FC.err(r.error),true);
+    FC.toast("Acerto registrado: "+brl(r.data.valor)+".");PARDET=null;load(user);
+  };
+}
+
 function show(user){
   FC.nav.at(admPath(TAB));
   var t=DATA.totals;
@@ -483,16 +561,17 @@ function show(user){
     '<div class="panel"><div class="tabs"><button class="tab'+(TAB==="alunos"?" on":"")+'" data-t="alunos">Alunos ('+DATA.students.length+')</button>'+
       '<button class="tab'+(TAB==="contas"?" on":"")+'" data-t="contas">Contas ('+DATA.accounts.length+')</button>'+
       (CUP?'<button class="tab'+(TAB==="cupons"?" on":"")+'" data-t="cupons">Cupons ('+CUP.length+')</button>':'')+
+      (PAR?'<button class="tab'+(TAB==="parceiros"?" on":"")+'" data-t="parceiros">Parceiros ('+PAR.length+')</button>':'')+
       '<button class="tab'+(TAB==="parametros"?" on":"")+'" data-t="parametros">Parâmetros</button>'+
       '<button class="tab'+(TAB==="exercicios"?" on":"")+'" data-t="exercicios">Exercícios</button>'+
       '<button class="tab'+(TAB==="folhas"?" on":"")+'" data-t="folhas">Folhas</button></div>'+
-    (TAB==="parametros"?paramsHtml():TAB==="exercicios"?exHtml():TAB==="folhas"?folhasHtml():TAB==="cupons"?cuponsHtml():
+    (TAB==="parametros"?paramsHtml():TAB==="exercicios"?exHtml():TAB==="folhas"?folhasHtml():TAB==="cupons"?cuponsHtml():TAB==="parceiros"&&PAR?parceirosHtml():
     '<label class="field">Buscar<input id="aFind" type="search" autocomplete="off" value="'+esc(FILTER)+'" placeholder="nome ou e-mail"></label>'+
     '<div id="admBody">'+(TAB==="alunos"?studentsTable():accountsTable())+'</div>')+'</div>');
   bindBar();
   $("#reload").onclick=function(){load(user)};
   $$(".tab").forEach(function(b){b.onclick=function(){TAB=b.getAttribute("data-t");show(user)}});
-  bindParams(user);bindLevels();bindEx();bindFolhas();bindAccounts(user);bindCupons(user);
+  bindParams(user);bindLevels();bindEx();bindFolhas();bindAccounts(user);bindCupons(user);bindParceiros(user);
   if($("#aFind"))$("#aFind").oninput=function(){FILTER=this.value.trim().toLowerCase();$("#admBody").innerHTML=TAB==="alunos"?studentsTable():accountsTable();bindAccounts(user)};
 }
 })();

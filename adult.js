@@ -295,6 +295,7 @@ function editPayData(pf){
 /* Fica em dois lugares: no aparelho (localStorage) e, para quem se cadastra pelo link, na própria conta (user_metadata.cupom_link, gravado no cadastro).
    Assim o cupom acompanha a conta mesmo se o e-mail de confirmação abrir em outro navegador. */
 function cupomMeta(){var m=U.user&&U.user.user_metadata;return (m&&m.cupom_link)||""}
+function parceiroPendente(){var l="";try{l=localStorage.getItem("fc_parceiro")||""}catch(e){}return /^[A-Z0-9]{4,20}$/.test(l)?l:""}
 function cupomPendente(){var l="";try{l=localStorage.getItem("fc_cupom")||""}catch(e){}return l||cupomMeta()}
 function cupomLimpa(){
   try{localStorage.removeItem("fc_cupom")}catch(e){}
@@ -765,8 +766,9 @@ function showAuth(tab,msg,ok){
         var role=$('input[name="role"]:checked').value;
         /* A autorização dos dados de estudo não é pedida aqui: o pop-up aparece no primeiro acesso (offerConsent). */
         btn.textContent="Criando a conta…";
-        var r=await sb.auth.signUp({email:email,password:pass,options:{data:Object.assign({name:name,role:role},cupomPendente()?{cupom_link:cupomPendente()}:{})}});
+        var r=await sb.auth.signUp({email:email,password:pass,options:{data:Object.assign({name:name,role:role},cupomPendente()?{cupom_link:cupomPendente()}:{},parceiroPendente()?{partner:parceiroPendente()}:{})}});
         if(r.error)throw r.error;
+        try{localStorage.removeItem("fc_parceiro")}catch(e){}
         if(r.data.session){U.user=r.data.session.user;return dash()}
         /* Com "Allow unverified email sign-ins" ligada, o login já funciona sem confirmar; desligada, ele falha e vale a tela de confirmação. */
         var l2=await sb.auth.signInWithPassword({email:email,password:pass});
