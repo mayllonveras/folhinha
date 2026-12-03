@@ -46,7 +46,9 @@ function login(msg){
   FC.render(bar()+'<div class="panel authbox"><form id="ptForm" class="form" novalidate><h1>Área do parceiro</h1>'+
     '<label class="field">E-mail<input id="pEmail" type="email" autocomplete="email" required></label>'+
     '<label class="field">Senha<input id="pPass" type="password" autocomplete="current-password" required></label>'+
-    '<p class="msg bad" id="pMsg" role="alert">'+esc(msg||"")+'</p><button class="btn" type="submit" id="pBtn">Entrar</button></form></div>');
+    '<p class="msg bad" id="pMsg" role="alert">'+esc(msg||"")+'</p><button class="btn" type="submit" id="pBtn">Entrar</button>'+
+    '<p class="small-t muted">Primeiro acesso? <button type="button" class="link" id="pNew">Criar meu acesso</button></p></form></div>');
+  $("#pNew").onclick=function(){signup()};
   $("#ptForm").onsubmit=async function(e){
     e.preventDefault();
     var email=$("#pEmail").value.trim(),pass=$("#pPass").value;
@@ -58,13 +60,40 @@ function login(msg){
   };
 }
 
+/* Primeiro acesso: o parceiro cria a senha com o MESMO e-mail que a Folhinha VIP cadastrou. O banco liga a conta ao parceiro quando o e-mail está confirmado. */
+function signup(msg){
+  FC.render(bar()+'<div class="panel authbox"><form id="ptNew" class="form" novalidate><h1>Criar meu acesso</h1>'+
+    '<p class="small-t muted">Use o mesmo e-mail que a Folhinha VIP cadastrou para você.</p>'+
+    '<label class="field">Nome<input id="nName" autocomplete="name" maxlength="60" required></label>'+
+    '<label class="field">E-mail<input id="nEmail" type="email" autocomplete="email" required></label>'+
+    '<label class="field">Senha (mínimo 8 caracteres)<input id="nPass" type="password" autocomplete="new-password" required></label>'+
+    '<p class="msg bad" id="nMsg" role="alert">'+esc(msg||"")+'</p><button class="btn" type="submit" id="nBtn">Criar acesso</button>'+
+    '<p class="small-t muted"><button type="button" class="link" id="nBack">Já tenho acesso</button></p></form></div>');
+  $("#nBack").onclick=function(){login()};
+  $("#ptNew").onsubmit=async function(e){
+    e.preventDefault();
+    var name=$("#nName").value.trim(),email=$("#nEmail").value.trim(),pass=$("#nPass").value,say=function(t){$("#nMsg").textContent=t};
+    if(!name||!email)return say("Preencha nome e e-mail.");
+    if(pass.length<8)return say("A senha precisa ter pelo menos 8 caracteres.");
+    $("#nBtn").disabled=true;
+    var r=await sb.auth.signUp({email:email,password:pass,options:{data:{name:name,role:"pai"}}});
+    if(r.error){$("#nBtn").disabled=false;return say(FC.err(r.error))}
+    if(r.data.session)return load(r.data.session.user);
+    var l=await sb.auth.signInWithPassword({email:email,password:pass});
+    if(!l.error)return load(l.data.user);
+    FC.render(bar()+'<div class="panel center"><h1>Confirme seu e-mail</h1><p class="muted">Enviamos um link para '+esc(email)+'. Depois de confirmar, volte a esta página e entre com e-mail e senha.</p>'+
+      '<p><button class="btn" id="nOk">Ir para o login</button></p></div>');
+    $("#nOk").onclick=function(){login()};
+  };
+}
+
 async function load(user){
   FC.render(bar(user.email)+'<p class="loading">Carregando…</p>');bindBar();
   var r=await sb.rpc("partner_dashboard");
   if(r.error){
     var denied=/nao_e_parceiro/.test(r.error.message||"");
     FC.render(bar(user.email)+'<div class="panel center"><h1>'+(denied?"Conta sem acesso":"Não deu para carregar")+'</h1><p class="muted">'+
-      (denied?"Esta conta não está cadastrada como parceira. Fale com a Folhinha VIP.":esc(FC.err(r.error)))+'</p>'+(denied?"":'<p><button class="btn" id="retry">Tentar de novo</button></p>')+'</div>');
+      (denied?"Este e-mail não está cadastrado como parceiro. Use o mesmo e-mail que a Folhinha VIP cadastrou ou fale com a gente.":esc(FC.err(r.error)))+'</p>'+(denied?"":'<p><button class="btn" id="retry">Tentar de novo</button></p>')+'</div>');
     bindBar();var rt=$("#retry");if(rt)rt.onclick=function(){load(user)};return;
   }
   var d=r.data;

@@ -10,6 +10,13 @@ Decisões do professor (02/12/2026) e desenho. Banco em `migracoes/2026-12-02-pa
 - **Cupom próprio do parceiro:** não. **Carência:** 7 dias. **Termos:** o parceiro aceita no primeiro acesso (sem aceitar, só vê a regra).
 - **Privacidade:** o parceiro vê o mínimo do cliente. Nada das crianças, nem e-mail ou telefone.
 
+## Cadastro sem conta, privilégio e benefícios (03/12/2026)
+
+- **Sem conta prévia:** o /adm cadastra só e-mail e nome. O código e o link valem na hora. O parceiro cria o acesso em `/parceiro` (“Criar meu acesso”) com o mesmo e-mail; ao entrar com o e-mail **confirmado**, a conta é ligada ao parceiro (`_partner_me`).
+- **Privilégio do parceiro como usuário** (escolhido no cadastro, concedido uma vez, no 1º acesso se ele ainda não tem conta): nenhum, VIP vitalício, VIP por N meses, ou desconto (% ou R$) na assinatura dele. Mudar depois de concedido não altera a conta; para tirar um VIP, aba Contas.
+- **Benefício dos indicados:** um cupom existente aplicado pelo link `?p=CODIGO` (as regras do cupom continuam valendo) e/ou dias de teste VIP no lugar dos 14 padrão. Vale para quem se cadastrar depois.
+- Migrações (nesta ordem, aplicadas em produção em 03/12/2026): `2026-12-03-parceiro-sem-conta.sql` e `2026-12-03-parceiro-beneficios.sql`.
+
 ## Como funciona
 
 1. **Cadastro (/adm, aba Parceiros):** nome, e-mail de acesso, % de comissão (padrão em `app_settings`, editável por parceiro), carência, ativo ou não. O parceiro ganha um código e o link `https://SITE/?p=CODIGO`.
