@@ -1,3 +1,4 @@
+-- *** APLICADA EM PRODUÇÃO em 03/12/2026 (projeto folhinha-calculo), com autorização do professor. NÃO REAPLIQUE: ela altera tabelas. ***
 -- Parceiro sem conta prévia: o /adm cadastra só e-mail e nome; o código e o link já valem na hora.
 -- O parceiro cria o próprio acesso depois (em /parceiro, "Criar acesso", ou pelo cadastro normal) com o MESMO e-mail; ao entrar com o e-mail
 -- confirmado, a conta é ligada ao parceiro automaticamente. Antes disso o parceiro existe, recebe indicações e gera comissão normalmente.

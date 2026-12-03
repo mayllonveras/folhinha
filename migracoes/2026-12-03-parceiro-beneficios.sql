@@ -1,3 +1,4 @@
+-- *** APLICADA EM PRODUÇÃO em 03/12/2026 (projeto folhinha-calculo), com autorização do professor. NÃO REAPLIQUE: ela altera tabelas. ***
 -- Parceiros: privilégio do parceiro como usuário e benefício dos clientes indicados, definidos no cadastro do parceiro.
 -- Sobre 2026-12-02-parceiros.sql e 2026-12-03-parceiro-sem-conta.sql.
 --
