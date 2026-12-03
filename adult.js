@@ -604,7 +604,7 @@ async function saveTurbo(id,t){
 }
 
 /* Endereços da área dos pais: #/ (lista), #/novo, #/cadastrado, #/aluno/ID/ABA e #/aluno/ID/historico/AAAA-MM-DD (um dia do Histórico). */
-var PAI_TABS=["resumo","album","amigos","historico","dificuldades","programa","acesso"];
+var PAI_TABS=["resumo","album","amigos","historico","dificuldades","programa","acesso"],VIEW_TABS=["resumo","album","historico","dificuldades"];   // as abas que o admin vê ao olhar como responsável
 function route(path){
   if(!U.user)return;
   var m=/^\/aluno\/([A-Za-z0-9_-]{1,64})(?:\/([a-z]+)(?:\/(\d{4}-\d\d-\d\d))?)?$/.exec(path);
@@ -821,13 +821,15 @@ async function dash(){
     if(!U.user){var g=await sb.auth.getUser();if(g.error||!g.data.user)return showAuth("login");U.user=g.data.user}
     if(cupomPendente())return showPlans();   // chegou por um link de cupom: vai direto aos Planos com o cupom aplicado
     loadAdmin();
+    /* "Meus alunos" = os alunos em que esta conta é responsável. Filtrar por guardians é necessário porque o administrador também enxerga os alunos dos outros (ver como responsável). */
+    var mine=(await q(sb.from("guardians").select("student_id").eq("user_id",U.user.id))).map(function(g){return g.student_id});
     var res=await Promise.all([
       q(sb.from("profiles").select("name,role,data_consent,data_consent_at").eq("id",U.user.id).maybeSingle()),
-      q(sb.from("students").select("*").order("created_at")),
-      q(sb.from("sheets").select("student_id,study_day").eq("status","done").gte("study_day",FC.addDays(FC.today(),-60)))]);
+      mine.length?q(sb.from("students").select("*").in("id",mine).order("created_at")):[],
+      mine.length?q(sb.from("sheets").select("student_id,study_day").in("student_id",mine).eq("status","done").gte("study_day",FC.addDays(FC.today(),-60))):[]]);
     prof=res[0];students=res[1];sheets=res[2];
     await Promise.all([ensurePub(),loadPlan()]);
-    if(FC.turbo){try{var tdr=await sb.from("turbo_days").select("student_id,status,attempts").eq("study_day",FC.today());if(!tdr.error)tdays=tdr.data||[]}catch(e){}}   // a linha da Turbo é um extra: se falhar, a lista abre igual
+    if(FC.turbo){try{var tdr=await sb.from("turbo_days").select("student_id,status,attempts").in("student_id",mine).eq("study_day",FC.today());if(!tdr.error)tdays=tdr.data||[]}catch(e){}}   // a linha da Turbo é um extra: se falhar, a lista abre igual
   }catch(e){return errScreen(e,dash)}
   U.profile=prof||{name:"",role:"pai"};
   /* Cartão de cada aluno: o dia de hoje em destaque (folhas e Turbo), o nível e quanto falta para subir; QR Code e app da criança no rodapé. */
@@ -1200,13 +1202,17 @@ async function detail(id,day){
   }catch(e){return errScreen(e,function(){detail(id)})}
   var turbo=await turboLoad(id);s._turbo=turbo&&turbo.cfg;   // a Turbo nunca impede o painel de abrir
   var iAmOwner=guards.some(function(g){return g.user_id===U.user.id&&g.role==="owner"});
+  /* Administrador vendo o aluno de outra família (link "Ver como responsável" no /adm): só leitura. O banco só entrega o aluno a quem é responsável ou admin,
+     então quem aparece aqui sem ser responsável é o admin. Sem Programa, Acesso, Amigos nem botão que altere algo. */
+  var viewAs=!guards.some(function(g){return g.user_id===U.user.id});
+  if(viewAs)U.admin=true;
   var link=linkFor(s.link_code),today=FC.today(),L=FC.LEVELS[s.level_idx];
   var sk=FC.streakNow(s,today);
   var themeIds=s.sticker_themes&&s.sticker_themes.length?s.sticker_themes:[s.sticker_theme];
   var packsWaiting=awards.filter(function(a){return a.kind==="pacote"}).length;
   /* Os pais veem só a capa de cada álbum liberado e as figurinhas que a criança já conquistou: nunca as que ainda faltam
      (a criança pode pegar o celular do adulto e descobrir figurinhas antes de ganhar). */
-  var doneNotice=s.albums_done_at?'<div class="panel offer"><b>'+esc(s.name)+' completou todos os álbuns!</b><p class="small-t">Ele não vai mais receber figurinhas, porque todos os álbuns liberados estão completos. Quer liberar outro álbum?</p><div class="actions"><button class="btn small" data-more="1">Liberar mais álbuns</button></div></div>':"";
+  var doneNotice=s.albums_done_at&&!viewAs?'<div class="panel offer"><b>'+esc(s.name)+' completou todos os álbuns!</b><p class="small-t">Ele não vai mais receber figurinhas, porque todos os álbuns liberados estão completos. Quer liberar outro álbum?</p><div class="actions"><button class="btn small" data-more="1">Liberar mais álbuns</button></div></div>':"";
   /* Capas com "3 de 52"; tocar na capa abre o álbum (capa pequena + só as figurinhas já conquistadas).
      Sem as abas Mesa e Gaveta da criança: os pais veem todos os álbuns numa lista só, separados por onde estão só quando há mais de um lugar. */
   var gotBy={};
@@ -1231,7 +1237,7 @@ async function detail(id,day){
     var grupos=[["Na mesa",deskIds],["Na gaveta",drawerIds],["Completos",fullIds]].filter(function(g){return g[1].length});
     var lista=grupos.length>1?grupos.map(function(g){return '<div class="eyebrow gap">'+g[0]+' ('+g[1].length+')</div>'+grid(g[1])}).join(""):grid(themeIds);
     return '<div class="split"><div class="eyebrow">Álbuns'+(themeIds.length>1?' ('+themeIds.length+')':'')+'</div>'+
-      (albFree?'':'<button type="button" class="link small-t" data-more="1">Escolher álbuns</button>')+'</div>'+
+      (albFree||viewAs?'':'<button type="button" class="link small-t" data-more="1">Escolher álbuns</button>')+'</div>'+
       '<p class="small-t alb-sum"><b>'+figs+'</b> figurinha'+(figs===1?'':'s')+' conquistada'+(figs===1?'':'s')+
       (packsWaiting?' <span class="tag warn">'+packsWaiting+' figurinha'+(packsWaiting>1?'s':'')+' para abrir</span>':'')+'</p>'+
       lista+(drawerIds.length?'<p class="muted small-t gap">A mesa tem os álbuns que a criança está colando agora; a gaveta guarda os outros. Ela mesma escolhe o que fica na mesa.</p>':'');
@@ -1416,6 +1422,7 @@ async function detail(id,day){
   }
   if(s.reached_by_jump&&s.dry_days>=((PUB&&PUB.dias_sem_carimbo_voltar)||2))notices+='<div class="panel offer"><b>Nível difícil depois do salto</b><p class="small-t">Depois de pular para o nível '+L.id+', o aluno passou '+s.dry_days+' dias de estudo sem ganhar carimbo. O app ofereceu a ele voltar ao nível anterior e treinar mais; ele escolhe. Você também pode trocar o nível na aba Programa.</p></div>';
   if(s.ano_escolar&&s.ano_ref&&FC.anoLetivo(today,PUB)>s.ano_ref)notices+='<div class="panel offer"><b>O ano escolar foi atualizado</b><p class="small-t">Na virada do ano, o ano escolar passou automaticamente para o <b>'+FC.ordAno(anoNow)+'</b>. O nível do aluno não mudou. Confira se está certo; para corrigir, use a aba Programa.</p><div class="actions"><button class="btn small" id="anoOk">Está certo</button></div></div>';
+  if(viewAs)notices=notices.replace(/<div class="actions">.*?<\/div>/g,"");   // "Liberar mais 1 ano" e "Está certo" gravam no aluno: o admin só lê
   var weakHtml='<div class="panel"><div class="eyebrow gap">Contas em reforço</div>'+(weak.length?
     '<ul class="plain miss">'+weak.map(function(w){
       return '<li><span class="q">'+esc(w.pre)+(w.extra&&w.extra.fig?' <span class="muted small-t">(com figura)</span>':'')+' <b>'+esc(FC.answerText({extra:w.extra},w.ans))+'</b>'+esc(w.post)+'</span> <span class="muted small-t">nível '+esc(FC.lv(w.level_idx))+' · errou '+w.misses+' vez'+(w.misses>1?'es':'')+'</span></li>'}).join("")+'</ul>':
@@ -1461,7 +1468,8 @@ async function detail(id,day){
   var amigos='<div class="grid"><div class="col">'+(free?vipLock("Amigos e trocas","No VIP a criança faz amigos pelo código e troca figurinhas repetidas com eles. As amizades que já existem continuam guardadas."):'')+
     '<div class="panel" id="mirBox"><div class="eyebrow gap">Seu álbum com '+esc(s.name)+'</div><p class="muted">Carregando…</p></div></div>'+
     '<div class="col"><div class="panel" id="frBox"><div class="eyebrow gap">Amigos de '+esc(s.name)+'</div><p class="muted">Carregando…</p></div><div class="panel" id="trAdBox"><div class="eyebrow gap">Trocas de figurinhas</div><p class="muted">Carregando…</p></div></div></div>';
-  var head=topbar("Aluno")+'<div class="pagehead"><button type="button" class="link crumb" id="back">'+FC.icon("back")+'Todos os alunos</button></div>'+
+  var head=topbar(viewAs?"Visão do responsável (administrador)":"Aluno")+'<div class="pagehead"><button type="button" class="link crumb" id="back">'+FC.icon("back")+(viewAs?'Voltar à administração':'Todos os alunos')+'</button></div>'+
+    (viewAs?'<div class="panel offer" role="status"><b>Você está vendo como responsável, só para leitura.</b><p class="small-t">É a tela que os pais de '+esc(s.name)+' veem. Nada aqui altera o aluno. Para saber onde ele trava, abra a aba Atenção (assuntos com mais erro, contas demoradas, Turbo) e o Histórico (cada dia, folha e conta errada).</p></div>':'')+
     '<div class="pagehead"><h1>'+esc(s.name)+'</h1><span class="lvlchip">Nível '+L.id+'</span></div>';
   FC.render(FC.tabsShell({scope:"pai",head:head,tabs:[
     {id:"resumo",label:"Resumo",icon:"resumo",html:resumo},
@@ -1470,15 +1478,15 @@ async function detail(id,day){
     {id:"historico",label:"Histórico",icon:"history",html:historico},
     {id:"dificuldades",label:"Atenção",icon:"progress",html:dificuldades},
     {id:"programa",label:"Programa",icon:"program",html:programa},
-    {id:"acesso",label:"Acesso",icon:"key",html:acesso}]}));
+    {id:"acesso",label:"Acesso",icon:"key",html:acesso}].filter(function(t){return !viewAs||VIEW_TABS.indexOf(t.id)>=0})}));
   U.detail=id;
   if(FC.tabState.pai!=="historico")H.day=null;
   FC.nav.at("/aluno/"+id+"/"+FC.tabState.pai+(H.day?"/"+H.day:""));
   FC.bindTabs("pai",function(tab){if(tab==="historico"&&H.day){H.day=null;renderHist()}},function(tab){return "/aluno/"+id+"/"+tab});   // tocar na aba Histórico volta para a lista de dias
   renderHist();
   loadTurboLog(id).then(function(by){if(U.hist!==H)return;H.tlog=by||{};renderHist()});
-  bindTop();bindProgram();bindLocks();
-  $("#back").onclick=function(){if(!FC.nav.up("/"))dash()};
+  bindTop();if(!viewAs)bindProgram();bindLocks();
+  $("#back").onclick=function(){if(viewAs)location.href="/adm";else if(!FC.nav.up("/"))dash()};
   var lib=$("#liberar");
   if(lib)lib.onclick=async function(){
     lib.disabled=true;
@@ -1506,6 +1514,7 @@ async function detail(id,day){
     FC.toast("Ano escolar confirmado.");detail(id);
   };
   bindTurboPanel(id,turbo,today);loadSlow(id);loadTurboNow(id);loadMirror(id,s.name,free);loadFriends(id,s.name,free);loadTrades(id);loadAnalise(id);
+  if(viewAs)return;   // daqui para baixo é só Acesso e Programa, que o admin não vê
   $("#cp").onclick=function(){FC.copy(link,$("#lnk"))};
   $("#qrBtn").onclick=function(){showQr(s.name,link)};
   FC.confirmClick($("#rstPin"),"Toque de novo para confirmar",async function(){
