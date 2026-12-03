@@ -1,6 +1,6 @@
 -- Parceiros de venda: cadastro, atribuição, comissão e painel. Especificação: planos/PARCEIROS.md.
 --
--- *** NÃO APLICADA EM PRODUÇÃO. Aplicar só com autorização do professor (SQL Editor do Supabase). ***
+-- *** APLICADA EM PRODUÇÃO em 03/12/2026 (projeto folhinha-calculo), com autorização do professor. NÃO REAPLIQUE: ela cria tabelas. ***
 --
 -- O que muda
 --  * app_settings: parceiro_comissao_pct (20) e parceiro_carencia_dias (7), os padrões de um parceiro novo. O /adm edita por parceiro.

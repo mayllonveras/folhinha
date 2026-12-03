@@ -1,6 +1,6 @@
 # Parceiros de venda (proposta)
 
-Decisões do professor (02/12/2026) e desenho. Banco pronto e testado em `migracoes/2026-12-02-parceiros.sql` (NÃO aplicada em produção); telas ainda não feitas.
+Decisões do professor (02/12/2026) e desenho. Banco em `migracoes/2026-12-02-parceiros.sql` (aplicada em produção em 03/12/2026); telas feitas (`parceiro.js`, aba Parceiros em `admin.js`).
 
 ## Decisões
 
@@ -47,6 +47,6 @@ Lista de parceiros, clientes de cada um, comissões por status, botão "registra
 ## Situação
 
 - Banco: feito, 35 verificações em `testes/banco/parceiros.sh`.
-- Falta: telas (aba Parceiros no /adm, painel /parceiro, `?p=CODIGO` no `main.js` e metadado `partner` no `signUp` do `adult.js`), texto dos termos e aplicar a migração.
+- Falta: revisar o texto dos termos (rascunho no topo de `parceiro.js`) e cadastrar o primeiro parceiro.
 - Se o aviso do Asaas não trouxer `netValue`, a comissão sai sobre o valor cobrado e fica marcada como estimada até chegar o líquido.
 - Auto-indicação: o e-mail do próprio parceiro é barrado; uma segunda conta com outro e-mail só se detecta olhando a lista no /adm.
