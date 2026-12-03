@@ -31,12 +31,47 @@ Cada operação é uma sequência de **famílias** de 1 a 33 fatos, da mais fác
 
 Status: a ordem é *heurística*, montada a partir das estratégias listadas pela pesquisa (dobros, faz 10, +10 −1, ×5 via ×10, ×9 via ×10 −1, ×4 como dobro do dobro, inversas). As dicas de ×3, ×6, ×7 e ×8 são sugestão, sem evidência específica.
 
+## 2.1 Degraus e curva por ano escolar (decisão do professor, 03/12/2026)
+
+Motivo: as crianças do 1º ano recebiam 9 + 9, 8 + 8, 7 + 7 e 3 + 7 logo no começo (a família "dobros" ia até 9 + 9, e o nivelamento marcava a família inteira) e levavam de 10 a 16 s nessas contas.
+
+Dentro de cada operação os fatos ficam em **degraus**, do mais fácil ao mais difícil. A criança só recebe fatos novos **e revisões** dos degraus abertos: fatos de degraus ainda fechados (por exemplo, 9 + 9 que veio do nivelamento) ficam em pausa, sem perder o estado, e voltam quando o degrau abrir.
+
+| Degrau | Soma (a subtração usa o mesmo degrau da soma inversa) | Multiplicação / Divisão |
+|---|---|---|
+| 0 | resultado até 4 | ×0 e ×1 / ÷1 |
+| 1 | resultado até 6 | ×2 / ÷2 |
+| 2 | até 10 com 0, 1 e 2 | ×10 / ÷10 |
+| 3 | até 10 (dobros até 5 + 5, faz 10, os demais) | ×5 / ÷5 |
+| 4 | +10, e +1 e +2 passando de 10 | ×4 e ×3 / ÷4 e ÷3 |
+| 5 | dobros e +9 | ×9 e ×6 / ÷9 e ÷6 |
+| 6 | os demais (quase-dobros etc.) | ×7 e ×8 / ÷7 e ÷8 |
+
+O **ano escolar** vem da idade (idade = ano + 5, como o banco já calcula) e decide:
+
+| Ano | Começa no degrau | Abre o degrau seguinte com | Fatos novos por sessão | Ordem | Teto do ano (BNCC) |
+|---|---|---|---|---|---|
+| 1º | 0 | 90% dos abertos em consolidando | 2 a 3 | degrau por degrau | soma e subtração até 10 (EF01MA06, EF01MA08) |
+| 2º | 0 | 80% | 3 a 4 | degrau por degrau | soma e subtração até 20 (EF02MA05); ×2 a ×5 e ×10 (EF02MA07); ÷2 (EF02MA08) |
+| 3º | 1 | 70% | 3 a 4 | estratégias entre os degraus abertos | tudo da soma e subtração; ×2, ×3, ×4, ×5, ×10 e divisão por eles (EF03MA03, EF03MA07, EF03MA08) |
+| 4º | 2 | 60% | 3 a 4 | estratégias | tudo (EF04MA06, EF04MA07) |
+| 5º | 3 | 50% | 3 a 4 | estratégias | tudo |
+
+- **Passar do teto do ano** exige o conteúdo do ano com 85% firme (o mesmo GATE dos portões). A criança adiantada continua avançando; a que ainda não domina o do ano fica nele.
+- **Portões entre operações** passam a olhar só o conteúdo do ano: no 1º ano, a subtração abre com as somas até 10 firmes.
+- **Nivelamento** só marca fatos dentro do teto do ano: no 1º ano, passar na sentinela dos dobros (3 + 3) não marca 9 + 9.
+- Em "ordem por estratégias" (3º ano em diante) a criança também começa no degrau 0, mas, com mais degraus abertos, os dobros e o +10 chegam mais cedo: a curva de entrada é maior.
+
+Simulação (criança que acerta tudo depressa): 9 + 9 aparece no dia 27 no 1º ano (só depois de as somas até 10 ficarem firmes), no dia 17 no 2º e no dia 12 no 4º. Uma criança do 1º ano que acerta 88% e é mais lenta fica nas somas até 10.
+
+Status: *heurística* (tamanho dos degraus, frações e tetos), a calibrar com os dados das crianças. Parâmetros em `CURVA`, `TETO` e `degSoma` no `turbo.js`.
+
 ## 3. Portões entre operações
 
 | Operação | Abre quando |
 |---|---|
 | Soma | sempre aberta |
-| Subtração | Soma com **85%** dos fatos em recuperação provável ou maduro |
+| Subtração | Soma com **85%** dos fatos do conteúdo do ano (item 2.1) em recuperação provável ou maduro |
 | Multiplicação | Soma com 85% firme |
 | Divisão | Multiplicação com 85% firme |
 
@@ -89,7 +124,7 @@ Status: *a testar*.
 
 ### 5.1 Meta de tempo
 
-- **Valor inicial:** 2,0 s até o primeiro toque para 6 a 8 anos; 1,5 s para 9 a 11 anos. Vem do limiar prático dos materiais comerciais (≤ 2 s e ≤ 1,5 s), que não é padrão experimental.
+- **Valor inicial:** 3,0 s até o primeiro toque no 1º ano (decisão do professor, 03/12/2026: as crianças do 1º ano levavam de 2 a 3 s até em 0 + n e 1 + 1); 2,0 s para os demais de 6 a 8 anos; 1,5 s para 9 a 11 anos. Vem do limiar prático dos materiais comerciais (≤ 2 s e ≤ 1,5 s), que não é padrão experimental.
 - **Meta individual:** depois de cerca de 10 fatos maduros, `1,5 × piso + 0,3 s`, em que o **piso** é a mediana do tempo até o primeiro toque dos fatos mais fáceis e mais firmes da própria criança naquela classe de aparelho. O resultado fica entre 1,0 s e 3,0 s.
 - O piso é medido **passivamente**, sem teste.
 
