@@ -332,8 +332,9 @@ function studentsTable(){
   var rows=DATA.students.filter(function(s){return match(s.name+" "+s.owners.join(" "))}).map(function(s){
     var L=FC.LEVELS[s.level_idx];
     return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+(L?"Nível "+L.id:"?")+'</td><td>'+s.sheets_done+'</td><td>'+s.stamps+'/'+(SET?SET.stamps_needed:5)+'</td><td>'+s.streak+'</td>'+
-      '<td>'+esc((s.sticker_themes||[]).join(", "))+'</td><td>'+esc(s.owners.join(", "))+'</td><td>'+dt(s.last_study)+'</td><td>'+dtDay(s.created_at)+'</td></tr>'});
-  return table(["Aluno","Nível","Folhas feitas","Carimbos","Sequência","Álbuns","Responsáveis","Último estudo","Criado em"],rows);
+      '<td>'+esc((s.sticker_themes||[]).join(", "))+'</td><td>'+esc(s.owners.join(", "))+'</td><td>'+dt(s.last_study)+'</td><td>'+dtDay(s.created_at)+'</td>'+
+      '<td><a class="btn ghost small" href="/#/aluno/'+esc(s.id)+'/dificuldades" target="_blank" rel="noopener" title="Abre a tela dos pais deste aluno, só para leitura, em outra aba" aria-label="Ver '+esc(s.name)+' como responsável">Ver como responsável</a></td></tr>'});
+  return table(["Aluno","Nível","Folhas feitas","Carimbos","Sequência","Álbuns","Responsáveis","Último estudo","Criado em",""],rows);
 }
 /* Plano de cada conta (migração 2026-11-17-plano-vip.sql). Sem a migração, a coluna mostra só um traço. */
 var ORIGEM={teste:"teste",fundador:"Fundador",concessao:"concessão",cupom:"cupom",assinatura:"assinatura",indicacao:"indicação"};

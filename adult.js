@@ -604,7 +604,7 @@ async function saveTurbo(id,t){
 }
 
 /* Endereços da área dos pais: #/ (lista), #/novo, #/cadastrado, #/aluno/ID/ABA e #/aluno/ID/historico/AAAA-MM-DD (um dia do Histórico). */
-var PAI_TABS=["resumo","album","amigos","historico","dificuldades","programa","acesso"];
+var PAI_TABS=["resumo","album","amigos","historico","dificuldades","programa","acesso"],VIEW_TABS=["resumo","album","historico","dificuldades"];   // as abas que o admin vê ao olhar como responsável
 function route(path){
   if(!U.user)return;
   var m=/^\/aluno\/([A-Za-z0-9_-]{1,64})(?:\/([a-z]+)(?:\/(\d{4}-\d\d-\d\d))?)?$/.exec(path);
@@ -821,13 +821,15 @@ async function dash(){
     if(!U.user){var g=await sb.auth.getUser();if(g.error||!g.data.user)return showAuth("login");U.user=g.data.user}
     if(cupomPendente())return showPlans();   // chegou por um link de cupom: vai direto aos Planos com o cupom aplicado
     loadAdmin();
+    /* "Meus alunos" = os alunos em que esta conta é responsável. Filtrar por guardians é necessário porque o administrador também enxerga os alunos dos outros (ver como responsável). */
+    var mine=(await q(sb.from("guardians").select("student_id").eq("user_id",U.user.id))).map(function(g){return g.student_id});
     var res=await Promise.all([
       q(sb.from("profiles").select("name,role,data_consent,data_consent_at").eq("id",U.user.id).maybeSingle()),
-      q(sb.from("students").select("*").order("created_at")),
-      q(sb.from("sheets").select("student_id,study_day").eq("status","done").gte("study_day",FC.addDays(FC.today(),-60)))]);
+      mine.length?q(sb.from("students").select("*").in("id",mine).order("created_at")):[],
+      mine.length?q(sb.from("sheets").select("student_id,study_day").in("student_id",mine).eq("status","done").gte("study_day",FC.addDays(FC.today(),-60))):[]]);
     prof=res[0];students=res[1];sheets=res[2];
     await Promise.all([ensurePub(),loadPlan()]);
-    if(FC.turbo){try{var tdr=await sb.from("turbo_days").select("student_id,status,attempts").eq("study_day",FC.today());if(!tdr.error)tdays=tdr.data||[]}catch(e){}}   // a linha da Turbo é um extra: se falhar, a lista abre igual
+    if(FC.turbo){try{var tdr=await sb.from("turbo_days").select("student_id,status,attempts").in("student_id",mine).eq("study_day",FC.today());if(!tdr.error)tdays=tdr.data||[]}catch(e){}}   // a linha da Turbo é um extra: se falhar, a lista abre igual
   }catch(e){return errScreen(e,dash)}
   U.profile=prof||{name:"",role:"pai"};
   /* Cartão de cada aluno: o dia de hoje em destaque (folhas e Turbo), o nível e quanto falta para subir; QR Code e app da criança no rodapé. */
@@ -1200,25 +1202,45 @@ async function detail(id,day){
   }catch(e){return errScreen(e,function(){detail(id)})}
   var turbo=await turboLoad(id);s._turbo=turbo&&turbo.cfg;   // a Turbo nunca impede o painel de abrir
   var iAmOwner=guards.some(function(g){return g.user_id===U.user.id&&g.role==="owner"});
+  /* Administrador vendo o aluno de outra família (link "Ver como responsável" no /adm): só leitura. O banco só entrega o aluno a quem é responsável ou admin,
+     então quem aparece aqui sem ser responsável é o admin. Sem Programa, Acesso, Amigos nem botão que altere algo. */
+  var viewAs=!guards.some(function(g){return g.user_id===U.user.id});
+  if(viewAs)U.admin=true;
   var link=linkFor(s.link_code),today=FC.today(),L=FC.LEVELS[s.level_idx];
   var sk=FC.streakNow(s,today);
   var themeIds=s.sticker_themes&&s.sticker_themes.length?s.sticker_themes:[s.sticker_theme];
   var packsWaiting=awards.filter(function(a){return a.kind==="pacote"}).length;
   /* Os pais veem só a capa de cada álbum liberado e as figurinhas que a criança já conquistou: nunca as que ainda faltam
      (a criança pode pegar o celular do adulto e descobrir figurinhas antes de ganhar). */
-  var doneNotice=s.albums_done_at?'<div class="panel offer"><b>'+esc(s.name)+' completou todos os álbuns!</b><p class="small-t">Ele não vai mais receber figurinhas, porque todos os álbuns liberados estão completos. Quer liberar outro álbum?</p><div class="actions"><button class="btn small" data-more="1">Liberar mais álbuns</button></div></div>':"";
+  var doneNotice=s.albums_done_at&&!viewAs?'<div class="panel offer"><b>'+esc(s.name)+' completou todos os álbuns!</b><p class="small-t">Ele não vai mais receber figurinhas, porque todos os álbuns liberados estão completos. Quer liberar outro álbum?</p><div class="actions"><button class="btn small" data-more="1">Liberar mais álbuns</button></div></div>':"";
   /* Capas com "3 de 52"; tocar na capa abre o álbum (capa pequena + só as figurinhas já conquistadas).
      Sem as abas Mesa e Gaveta da criança: os pais veem todos os álbuns numa lista só, separados por onde estão só quando há mais de um lugar. */
   var gotBy={};
   themeIds.forEach(function(id){var seen={};gotBy[id]=awards.filter(function(a){if(a.kind!=="figurinha"||a.theme!==id||seen[a.slot])return false;seen[a.slot]=1;return true}).map(function(a){return{slot:a.slot,end:a.period_end}})});
+  /* Repetidas: cada linha de awards com kind figurinha é uma cópia; cópia além da primeira de uma figurinha é repetida (as que a criança troca já mudaram de dono). */
+  var dupBy={},dupTot=0;
+  (function(){
+    var c={};awards.forEach(function(a){if(a.kind==="figurinha"&&themeIds.indexOf(a.theme)>=0){var k=a.theme+"|"+a.slot;c[k]=(c[k]||0)+1}});
+    Object.keys(c).forEach(function(k){if(c[k]>1){var p=k.split("|");(dupBy[p[0]]=dupBy[p[0]]||[]).push({slot:Number(p[1]),spare:c[k]-1});dupTot+=c[k]-1}});
+    Object.keys(dupBy).forEach(function(t){dupBy[t].sort(function(a,b){return a.slot-b.slot})});
+  })();
+  function dupN(id){return (dupBy[id]||[]).reduce(function(n,x){return n+x.spare},0)}
   var fullIds=themeIds.filter(function(id){return gotBy[id].length>=FC.ALBUM_SIZE});
   var deskIds=(s.desk_themes&&s.desk_themes.length?s.desk_themes:themeIds.slice(0,2)).filter(function(id){return themeIds.indexOf(id)>=0&&fullIds.indexOf(id)<0});
   var drawerIds=themeIds.filter(function(id){return deskIds.indexOf(id)<0&&fullIds.indexOf(id)<0});
   var figs=themeIds.reduce(function(n,id){return n+gotBy[id].length},0),albFree=studentFree(s);
-  var AL={open:null};
+  var AL={open:null,dup:false};
   function cap(id){return '<button type="button" class="cover-card" data-aopen="'+id+'" aria-label="'+esc(FC.theme(id).name)+', '+gotBy[id].length+' de '+FC.ALBUM_SIZE+'">'+FC.themeCapa(id)+'<span class="cover-badge num">'+gotBy[id].length+' de '+FC.ALBUM_SIZE+'</span></button>'}
   function grid(list){return '<div class="cover-grid">'+list.map(cap).join("")+'</div>'}
   function albPaneHtml(){
+    if(AL.open&&AL.dup){   // as repetidas de um álbum, cada figurinha com o número de cópias a mais
+      var rid=AL.open,rn=dupN(rid);
+      return '<div class="pagehead"><button type="button" class="link crumb" data-aback>'+FC.icon("back")+'Todos os álbuns</button></div>'+
+        '<div class="album-head gap"><div class="album-mini">'+FC.themeCapa(rid)+'</div><div class="album-info"><h2>'+esc(FC.theme(rid).name)+'</h2>'+
+        '<div class="split"><span class="muted small-t">Repetidas neste álbum</span><b class="num">'+rn+'</b></div>'+
+        '<p class="muted small-t">São as cópias que '+esc(s.name)+' tem além da primeira de cada figurinha. Ele pode trocá-las com os amigos (plano VIP).</p></div></div>'+
+        '<div class="album gap">'+(dupBy[rid]||[]).map(function(x){return FC.stickerHtml(rid,x.slot,{noflip:true,badge:x.spare})}).join("")+'</div>';
+    }
     if(AL.open){
       var id=AL.open,th=FC.theme(id),got=gotBy[id];
       return '<div class="pagehead"><button type="button" class="link crumb" data-aback>'+FC.icon("back")+'Todos os álbuns</button></div>'+
@@ -1228,13 +1250,18 @@ async function detail(id,day){
         '<p class="muted small-t">'+esc(th.desc)+'</p></div></div>'+
         (got.length?'<p class="muted small-t gap">Aqui aparecem só as figurinhas que a criança já conquistou. Toque em uma figurinha para ver o verso.</p><div class="gap">'+FC.albumHtml(id,got,{adult:true,only:true})+'</div>':'<p class="muted small-t gap">A criança ainda não conquistou nenhuma figurinha deste álbum.</p>');
     }
+    var withDup=themeIds.filter(function(id){return dupN(id)>0});
+    var dupHtml='<div class="eyebrow gap">Figurinhas repetidas'+(dupTot?' ('+dupTot+')':'')+'</div>'+(withDup.length?
+      '<p class="muted small-t">Toque no álbum para ver quais figurinhas estão repetidas.</p><div class="cover-grid">'+withDup.map(function(id){var n=dupN(id);
+        return '<button type="button" class="cover-card" data-adup="'+id+'" aria-label="'+esc(FC.theme(id).name)+', '+n+(n>1?' repetidas':' repetida')+'">'+FC.themeCapa(id)+'<span class="cover-badge num">'+n+(n>1?' repetidas':' repetida')+'</span></button>'}).join("")+'</div>':
+      '<p class="muted small-t">'+esc(s.name)+' ainda não tem figurinhas repetidas. Elas aparecem aqui quando ele abre uma figurinha que já tinha.</p>');
     var grupos=[["Na mesa",deskIds],["Na gaveta",drawerIds],["Completos",fullIds]].filter(function(g){return g[1].length});
     var lista=grupos.length>1?grupos.map(function(g){return '<div class="eyebrow gap">'+g[0]+' ('+g[1].length+')</div>'+grid(g[1])}).join(""):grid(themeIds);
     return '<div class="split"><div class="eyebrow">Álbuns'+(themeIds.length>1?' ('+themeIds.length+')':'')+'</div>'+
-      (albFree?'':'<button type="button" class="link small-t" data-more="1">Escolher álbuns</button>')+'</div>'+
+      (albFree||viewAs?'':'<button type="button" class="link small-t" data-more="1">Escolher álbuns</button>')+'</div>'+
       '<p class="small-t alb-sum"><b>'+figs+'</b> figurinha'+(figs===1?'':'s')+' conquistada'+(figs===1?'':'s')+
-      (packsWaiting?' <span class="tag warn">'+packsWaiting+' figurinha'+(packsWaiting>1?'s':'')+' para abrir</span>':'')+'</p>'+
-      lista+(drawerIds.length?'<p class="muted small-t gap">A mesa tem os álbuns que a criança está colando agora; a gaveta guarda os outros. Ela mesma escolhe o que fica na mesa.</p>':'');
+      (dupTot?' · <b>'+dupTot+'</b> repetida'+(dupTot===1?'':'s'):'')+(packsWaiting?' <span class="tag warn">'+packsWaiting+' figurinha'+(packsWaiting>1?'s':'')+' para abrir</span>':'')+'</p>'+
+      lista+dupHtml+(drawerIds.length?'<p class="muted small-t gap">A mesa tem os álbuns que a criança está colando agora; a gaveta guarda os outros. Ela mesma escolhe o que fica na mesa.</p>':'');
   }
   var rewardPanel=doneNotice+'<div class="panel"><div id="albPane">'+albPaneHtml()+'</div></div>';
 
@@ -1416,6 +1443,7 @@ async function detail(id,day){
   }
   if(s.reached_by_jump&&s.dry_days>=((PUB&&PUB.dias_sem_carimbo_voltar)||2))notices+='<div class="panel offer"><b>Nível difícil depois do salto</b><p class="small-t">Depois de pular para o nível '+L.id+', o aluno passou '+s.dry_days+' dias de estudo sem ganhar carimbo. O app ofereceu a ele voltar ao nível anterior e treinar mais; ele escolhe. Você também pode trocar o nível na aba Programa.</p></div>';
   if(s.ano_escolar&&s.ano_ref&&FC.anoLetivo(today,PUB)>s.ano_ref)notices+='<div class="panel offer"><b>O ano escolar foi atualizado</b><p class="small-t">Na virada do ano, o ano escolar passou automaticamente para o <b>'+FC.ordAno(anoNow)+'</b>. O nível do aluno não mudou. Confira se está certo; para corrigir, use a aba Programa.</p><div class="actions"><button class="btn small" id="anoOk">Está certo</button></div></div>';
+  if(viewAs)notices=notices.replace(/<div class="actions">.*?<\/div>/g,"");   // "Liberar mais 1 ano" e "Está certo" gravam no aluno: o admin só lê
   var weakHtml='<div class="panel"><div class="eyebrow gap">Contas em reforço</div>'+(weak.length?
     '<ul class="plain miss">'+weak.map(function(w){
       return '<li><span class="q">'+esc(w.pre)+(w.extra&&w.extra.fig?' <span class="muted small-t">(com figura)</span>':'')+' <b>'+esc(FC.answerText({extra:w.extra},w.ans))+'</b>'+esc(w.post)+'</span> <span class="muted small-t">nível '+esc(FC.lv(w.level_idx))+' · errou '+w.misses+' vez'+(w.misses>1?'es':'')+'</span></li>'}).join("")+'</ul>':
@@ -1461,7 +1489,8 @@ async function detail(id,day){
   var amigos='<div class="grid"><div class="col">'+(free?vipLock("Amigos e trocas","No VIP a criança faz amigos pelo código e troca figurinhas repetidas com eles. As amizades que já existem continuam guardadas."):'')+
     '<div class="panel" id="mirBox"><div class="eyebrow gap">Seu álbum com '+esc(s.name)+'</div><p class="muted">Carregando…</p></div></div>'+
     '<div class="col"><div class="panel" id="frBox"><div class="eyebrow gap">Amigos de '+esc(s.name)+'</div><p class="muted">Carregando…</p></div><div class="panel" id="trAdBox"><div class="eyebrow gap">Trocas de figurinhas</div><p class="muted">Carregando…</p></div></div></div>';
-  var head=topbar("Aluno")+'<div class="pagehead"><button type="button" class="link crumb" id="back">'+FC.icon("back")+'Todos os alunos</button></div>'+
+  var head=topbar(viewAs?"Visão do responsável (administrador)":"Aluno")+'<div class="pagehead"><button type="button" class="link crumb" id="back">'+FC.icon("back")+(viewAs?'Voltar à administração':'Todos os alunos')+'</button></div>'+
+    (viewAs?'<div class="panel offer" role="status"><b>Você está vendo como responsável, só para leitura.</b><p class="small-t">É a tela que os pais de '+esc(s.name)+' veem. Nada aqui altera o aluno. Para saber onde ele trava, abra a aba Atenção (assuntos com mais erro, contas demoradas, Turbo) e o Histórico (cada dia, folha e conta errada).</p></div>':'')+
     '<div class="pagehead"><h1>'+esc(s.name)+'</h1><span class="lvlchip">Nível '+L.id+'</span></div>';
   FC.render(FC.tabsShell({scope:"pai",head:head,tabs:[
     {id:"resumo",label:"Resumo",icon:"resumo",html:resumo},
@@ -1470,15 +1499,15 @@ async function detail(id,day){
     {id:"historico",label:"Histórico",icon:"history",html:historico},
     {id:"dificuldades",label:"Atenção",icon:"progress",html:dificuldades},
     {id:"programa",label:"Programa",icon:"program",html:programa},
-    {id:"acesso",label:"Acesso",icon:"key",html:acesso}]}));
+    {id:"acesso",label:"Acesso",icon:"key",html:acesso}].filter(function(t){return !viewAs||VIEW_TABS.indexOf(t.id)>=0})}));
   U.detail=id;
   if(FC.tabState.pai!=="historico")H.day=null;
   FC.nav.at("/aluno/"+id+"/"+FC.tabState.pai+(H.day?"/"+H.day:""));
   FC.bindTabs("pai",function(tab){if(tab==="historico"&&H.day){H.day=null;renderHist()}},function(tab){return "/aluno/"+id+"/"+tab});   // tocar na aba Histórico volta para a lista de dias
   renderHist();
   loadTurboLog(id).then(function(by){if(U.hist!==H)return;H.tlog=by||{};renderHist()});
-  bindTop();bindProgram();bindLocks();
-  $("#back").onclick=function(){if(!FC.nav.up("/"))dash()};
+  bindTop();if(!viewAs)bindProgram();bindLocks();
+  $("#back").onclick=function(){if(viewAs)location.href="/adm";else if(!FC.nav.up("/"))dash()};
   var lib=$("#liberar");
   if(lib)lib.onclick=async function(){
     lib.disabled=true;
@@ -1489,8 +1518,9 @@ async function detail(id,day){
   function bindAlb(){
     var box=$("#albPane");if(!box)return;
     function redraw(){box.innerHTML=albPaneHtml();bindAlb()}
-    $$("[data-aopen]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-aopen");redraw();window.scrollTo(0,0)}});
-    $$("[data-aback]",box).forEach(function(b){b.onclick=function(){AL.open=null;redraw();window.scrollTo(0,0)}});
+    $$("[data-aopen]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-aopen");AL.dup=false;redraw();window.scrollTo(0,0)}});
+    $$("[data-adup]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-adup");AL.dup=true;redraw();window.scrollTo(0,0)}});
+    $$("[data-aback]",box).forEach(function(b){b.onclick=function(){AL.open=null;AL.dup=false;redraw();window.scrollTo(0,0)}});
     bindMore(box);
   }
   function bindMore(root){$$("[data-more]",root).forEach(function(b){b.onclick=function(){
@@ -1506,6 +1536,7 @@ async function detail(id,day){
     FC.toast("Ano escolar confirmado.");detail(id);
   };
   bindTurboPanel(id,turbo,today);loadSlow(id);loadTurboNow(id);loadMirror(id,s.name,free);loadFriends(id,s.name,free);loadTrades(id);loadAnalise(id);
+  if(viewAs)return;   // daqui para baixo é só Acesso e Programa, que o admin não vê
   $("#cp").onclick=function(){FC.copy(link,$("#lnk"))};
   $("#qrBtn").onclick=function(){showQr(s.name,link)};
   FC.confirmClick($("#rstPin"),"Toque de novo para confirmar",async function(){
@@ -1685,12 +1716,25 @@ async function loadTrades(id){
   var box=$("#trAdBox");if(!box)return;
   var r=await sb.rpc("adult_trades",{p_student:id});
   if(r.error){box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div><p class="muted">Não deu para carregar.</p>';return}
-  var nm=function(t,sl){return esc(FC.stickerInfo(t,sl).name)+' <span class="muted small-t">('+esc(FC.theme(t).name)+')</span>'};
-  var rows=r.data.map(function(x){
-    var nms=function(l,recv){return (l||[]).map(function(y){return nm(recv?(y.to||y.theme):y.theme,y.slot)}).join(", ")};   // o que chega vem convertido para o álbum de destino
-    var st=x.status==="aceita"?"trocou":x.status==="recusada"?(x.sent?"pedido recusado por":"recusou o pedido de"):(x.sent?"pedido esperando resposta de":"pedido recebido de");
-    return '<li class="fr-row"><span class="grow"><b>'+FC.dm(String(x.at).slice(0,10))+'</b> · '+st+' <b>'+esc(x.friend)+'</b><br><span class="small-t">'+(x.status==="aceita"?'deu '+nms(x.gave)+' e recebeu '+nms(x.got,1):'trocaria '+nms(x.gave)+' por '+nms(x.got,1))+'</span></span></li>'}).join("");
-  box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div>'+(rows?'<ul class="plain">'+rows+'</ul>':'<p class="muted">Ainda sem trocas.</p>')+'<p class="muted small-t gap">Últimas 50. Só para consulta.</p>';
+  /* Cada troca vira um cartão com as figurinhas de verdade (o que saiu e o que chegou). Pendentes primeiro, depois as feitas e as recusadas. */
+  var list=r.data||[],total=list.length;
+  function side(titulo,l,recv){
+    return '<div class="trade-side"><div class="eyebrow">'+titulo+'</div><div class="album trade-album">'+(l||[]).map(function(y){
+      return FC.stickerHtml(recv?(y.to||y.theme):y.theme,y.slot,{noflip:true})}).join("")+'</div></div>';
+  }
+  function card(x){
+    var feita=x.status==="aceita",pend=x.status==="pendente",rec=x.status==="recusada";
+    var tag=feita?'<span class="tag ok">Trocou</span>':pend?'<span class="tag warn">'+(x.sent?"Esperando resposta":"Pedido recebido")+'</span>':'<span class="tag bad">'+(x.sent?"Recusado":"Recusou")+'</span>';
+    var quem=feita?'Troca com <b>'+esc(x.friend)+'</b>':x.sent?'Pedido para <b>'+esc(x.friend)+'</b>':'Pedido de <b>'+esc(x.friend)+'</b>';
+    return '<div class="panel trade-card"><div class="split"><span>'+quem+' <span class="muted small-t">· '+FC.dm(String(x.at).slice(0,10))+'</span></span>'+tag+'</div>'+
+      '<div class="trade-sides">'+side(feita?"Saiu":"Oferecia",x.gave,false)+'<span class="trade-arrow" aria-hidden="true">'+FC.icon("swap")+'</span>'+side(feita?"Chegou":"Queria",x.got,true)+'</div></div>';
+  }
+  function group(titulo,fn){var l=list.filter(fn);return l.length?'<div class="eyebrow gap">'+titulo+' ('+l.length+')</div>'+l.map(card).join(""):""}
+  var feitas=list.filter(function(x){return x.status==="aceita"}).length;
+  box.innerHTML='<div class="eyebrow gap">Trocas de figurinhas</div>'+(total?
+    '<p class="small-t alb-sum"><b>'+feitas+'</b> troca'+(feitas===1?'':'s')+' feita'+(feitas===1?'':'s')+(total>feitas?' · '+(total-feitas)+' pedido'+(total-feitas===1?'':'s')+' (esperando ou recusado)':'')+'</p>'+
+    group("Esperando resposta",function(x){return x.status==="pendente"})+group("Trocas feitas",function(x){return x.status==="aceita"})+group("Pedidos recusados",function(x){return x.status==="recusada"})+
+    '<p class="muted small-t gap">Últimas 50. Só para consulta.</p>':'<p class="muted">Ainda sem trocas.</p>');
 }
 async function loadSlow(id){
   var box=$("#slowBox");if(!box)return;
