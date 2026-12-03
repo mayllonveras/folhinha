@@ -6,6 +6,13 @@ if("serviceWorker" in navigator){window.addEventListener("load",function(){navig
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 (async function(){
   if(/^\/adm\/?$/.test(location.pathname)){FC.adminApp();return}
+  if(/^\/parceiro\/?$/.test(location.pathname)){FC.partnerApp();return}
+  /* Link de parceiro (?p=CÓDIGO): guarda o código, tira do endereço e o cadastro grava de qual parceiro a conta veio (adult.js, signUp). */
+  var par=new URLSearchParams(location.search).get("p");
+  if(par!==null){
+    par=par.trim().toUpperCase();if(/^[A-Z0-9]{4,20}$/.test(par))ls("fc_parceiro",par);
+    try{var up=new URL(location.href);up.searchParams.delete("p");history.replaceState(null,"",up.pathname+up.search+up.hash)}catch(e){}
+  }
   /* Link de cupom (?cupom=CÓDIGO, gerado no /adm): guarda o código, tira do endereço e a área dos pais aplica depois de entrar ou cadastrar. */
   var cup=new URLSearchParams(location.search).get("cupom");
   if(cup!==null){
