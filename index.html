@@ -13,6 +13,19 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Folhinha VIP</title>
+<script>
+/* Visitante novo vai para a página de apresentação (/conheca). Fica no app quem já entrou alguma vez neste aparelho, aparelho de aluno,
+   app instalado e qualquer endereço com destino certo (?aluno, ?cadastro, ?entrar, volta do pagamento, links de e-mail com # ou ?code). */
+(function(){try{
+  var L=localStorage,q=location.search,i,k;
+  if(location.pathname!=="/"||location.hash)return;
+  for(i=0;i<L.length;i++){k=L.key(i);if(/^sb-.*-auth-token$/.test(k))L.setItem("fc_conta","1")}
+  if(L.getItem("fc_conta")||L.getItem("fc_last_student"))return;
+  if(navigator.standalone||matchMedia("(display-mode:standalone)").matches)return;
+  if(q&&!/^\?((p|cupom|utm_[a-z]+)=[^&]*(&|$))+$/.test(q))return;
+  location.replace("/conheca"+q);
+}catch(e){}})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap">

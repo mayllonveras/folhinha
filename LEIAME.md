@@ -14,6 +14,10 @@ O arquivo `vercel.json` cuida de duas coisas: o endereço `/adm` (área de admin
 
 Tudo que é secreto fica no Supabase. O arquivo `config.js` só tem a chave pública “anon”, feita para ficar no navegador.
 
+## Página de apresentação
+
+`landing.html` (com `landing.css` e `landing.js`) é a página de vendas, servida em `/conheca`. Quem chega em `/` sem nunca ter entrado neste aparelho é levado para lá (script no começo do `index.html`); links de aluno, de e-mail, do pagamento, `/adm`, `/parceiro` e o app instalado continuam abrindo o app direto. Os botões da página levam a `/?cadastro=1` e `/?entrar=1`, carregando `?p=`, `?cupom=` e `utm_*`. Os preços estão escritos na página: se mudarem em Parâmetros do /adm, mude também em `landing.html` (o teste `testes/landing.test.js` confere).
+
 ## Documentação de apoio
 
 - `docs/BASE-CIENTIFICA-TURBO.md`: pesquisa científica (ciclos 1 e 2) que fundamenta a Trilha Turbo, com fontes e o que é evidência x heurística.

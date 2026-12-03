@@ -1,5 +1,5 @@
 {
-  "rewrites": [{ "source": "/adm", "destination": "/index.html" }, { "source": "/parceiro", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/adm", "destination": "/index.html" }, { "source": "/parceiro", "destination": "/index.html" }, { "source": "/conheca", "destination": "/landing.html" }],
   "headers": [
     {
       "source": "/sw.js",

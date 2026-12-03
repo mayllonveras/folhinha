@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B2A52">
+<title>Folhinha VIP: a folha de contas do dia, valendo figurinha</title>
+<meta name="description" content="Folhas curtas de matemática do 1º ao 5º ano, corrigidas na hora. Cada dia de estudo vira pacotinho para o álbum de figurinhas, e os pais acompanham tudo pelo celular. Comece grátis, sem cartão.">
+<link rel="canonical" href="https://www.folhinha.vip/conheca">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Folhinha VIP">
+<meta property="og:title" content="A folha de contas do dia agora vale figurinha">
+<meta property="og:description" content="Matemática do 1º ao 5º ano em folhas curtas, corrigidas na hora, com álbum de figurinhas e painel para os pais. Comece grátis, sem cartão.">
+<meta property="og:image" content="https://www.folhinha.vip/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap">
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" id="topo">
+  <div class="topo-in">
+    <a class="marca" href="#conteudo" aria-label="Folhinha VIP, início da página"><img src="marca/logo-claro.svg" alt="Folhinha VIP" width="178" height="40"></a>
+    <nav class="menu" aria-label="Seções da página">
+      <a href="#como">Como funciona</a>
+      <a href="#album">Figurinhas</a>
+      <a href="#pais">Para os pais</a>
+      <a href="#planos">Planos</a>
+    </nav>
+    <a class="entrar" href="./?entrar=1" data-app>Entrar</a>
+    <a class="bt bt-p" href="./?cadastro=1" data-app>Começar grátis</a>
+  </div>
+  <!-- progresso da página em bolinhas: as lidas ficam coladas à esquerda, como no ábaco do app -->
+  <div class="abaco-topo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</header>
+
+<main id="conteudo">
+
+<!-- ============ ABERTURA ============ -->
+<section class="hero" data-scroll>
+  <div class="hero-in">
+    <div class="hero-txt">
+      <p class="sobre"><span class="pingo"></span>Matemática do 1º ao 5º ano</p>
+      <h1>A folha de contas do dia agora <span class="grifo">vale figurinha</span>.</h1>
+      <p class="lead">São dez contas por folha, no nível do seu filho, corrigidas na hora. Dia de estudo fechado vira pacotinho para o álbum. Você acompanha pelo celular e fica sabendo onde ele trava.</p>
+      <div class="acoes">
+        <a class="bt bt-p bt-g" href="./?cadastro=1" data-app>Criar conta grátis</a>
+        <a class="bt bt-s bt-g" href="#como">Ver como funciona</a>
+      </div>
+      <p class="nota-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>14 dias de VIP para testar, sem cartão. Depois, o plano Grátis continua seu.</p>
+    </div>
+
+    <div class="hero-arte">
+      <img class="fig f1" src="stickers/dinossauros/09.webp" alt="" width="150" height="150">
+      <img class="fig f2" src="stickers/espaco/09.webp" alt="" width="120" height="120">
+      <img class="fig f3" src="stickers/pets/28.webp" alt="" width="140" height="140">
+      <img class="fig f4" src="stickers/ameacados/02.webp" alt="" width="130" height="130">
+      <img class="fig f5" src="stickers/espaco/05.webp" alt="" width="90" height="90">
+
+      <div class="fone" id="demo" role="img" aria-label="Demonstração: a criança responde as contas da folha, fecha o dia com dez de dez e ganha um pacotinho de figurinhas.">
+        <div class="tela" aria-hidden="true">
+          <!-- folha -->
+          <div class="tl tl-folha on">
+            <div class="tl-cab"><b>Folha 2 de 5</b><span class="relogio" id="dRel">0:41</span></div>
+            <div class="fio" id="dFio"><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i></i><i></i><i></i></div>
+            <div class="conta-c">
+              <div class="conta" id="dConta">7 × 8 =</div>
+              <div class="resp" id="dResp"></div>
+            </div>
+            <div class="teclas"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><b>8</b><b>9</b><b class="t-ap">⌫</b><b>0</b><b class="t-ok">OK</b></div>
+          </div>
+          <!-- resultado -->
+          <div class="tl tl-res">
+            <div class="res-cartao">
+              <div class="res-topo"><span class="nota">10/10</span><span class="carimbo">CARIMBO</span></div>
+              <b class="res-t">Muito bem, Ana!</b>
+              <p>Dia fechado com carimbo. Você acertou 10 de 10 contas de primeira.</p>
+              <div class="res-nums"><span><b>1:12</b>seu tempo</span><span><b>+2</b>figurinhas hoje</span></div>
+            </div>
+            <img class="res-pacote" src="stickers/pacotes/dinossauros.webp" alt="" width="150" height="211">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="faixa">
+    <li>Do 1º ao 5º ano</li>
+    <li>Alinhado à BNCC</li>
+    <li>Celular, tablet ou computador</li>
+    <li>Criança entra sem senha</li>
+    <li>Sem anúncios</li>
+  </ul>
+</section>
+
+<!-- ============ A CENA DE CASA ============ -->
+<section class="cena" data-scroll>
+  <div class="cena-in">
+    <h2>Você conhece a cena.</h2>
+    <div class="cena-frases">
+      <p class="rv">A hora da tarefa vira negociação.</p>
+      <p class="rv">No 7 × 8, os dedos aparecem embaixo da mesa.</p>
+      <p class="rv">E a dificuldade só chega até você no dia da prova.</p>
+    </div>
+    <div class="solta" aria-hidden="true">
+      <i style="--x:-210;--y:-70;--c:var(--coral)"></i><i style="--x:120;--y:-110;--c:var(--sun)"></i><i style="--x:-90;--y:95;--c:var(--mint)"></i><i style="--x:230;--y:60;--c:var(--sun)"></i><i style="--x:-260;--y:40;--c:var(--sun)"></i><i style="--x:40;--y:-150;--c:var(--coral)"></i><i style="--x:170;--y:130;--c:var(--mint)"></i><i style="--x:-150;--y:-130;--c:var(--sun)"></i><i style="--x:290;--y:-40;--c:var(--coral)"></i><i style="--x:-30;--y:150;--c:var(--sun)"></i>
+    </div>
+    <p class="cena-virada rv">A Folhinha VIP troca a cobrança por um hábito curto: tem começo, tem fim e tem prêmio. Um pouco por dia, todo dia, até a conta sair sem esforço.</p>
+  </div>
+</section>
+
+<!-- ============ COMO É UM DIA ============ -->
+<section class="dia" id="como">
+  <div class="sec-cab">
+    <p class="sobre"><span class="pingo"></span>Como funciona</p>
+    <h2>Um dia de Folhinha, do link ao pacotinho</h2>
+  </div>
+  <div class="dia-grade">
+    <div class="dia-fone">
+      <div class="fone" id="passoFone" data-passo="1" aria-hidden="true">
+        <div class="tela">
+          <!-- 1 início -->
+          <div class="tl p1">
+            <div class="tl-ola"><img src="icons/icon-192.png" alt="" width="40" height="40"><span>Oi,<b>Ana</b></span></div>
+            <div class="cartao-s"><small>PERSEVERANÇA</small><b>4 dias seguidos</b>
+              <div class="fio dias"><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i></i><i></i><i></i></div>
+              <span class="mini">Faltam 3 dias para ganhar 3 figurinhas extras</span></div>
+            <div class="bloco-dia"><small>FOLHAS DE HOJE</small>
+              <div class="fio claro"><i class="s"></i><i></i><i></i><i></i><i></i></div>
+              <span class="bt-app">Começar a folha 2</span></div>
+          </div>
+          <!-- 2 folha -->
+          <div class="tl p2">
+            <div class="tl-cab"><b>Folha 2 de 5</b><span class="relogio">0:18</span></div>
+            <div class="fio"><i class="s"></i><i class="s"></i><i class="s"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="conta-c"><div class="conta">63 ÷ 9 =</div><div class="resp cheio">7</div></div>
+            <div class="teclas"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b class="aperta">7</b><b>8</b><b>9</b><b class="t-ap">⌫</b><b>0</b><b class="t-ok">OK</b></div>
+          </div>
+          <!-- 3 correção -->
+          <div class="tl p3">
+            <div class="tl-cab"><b>Correção</b><span class="relogio">2 de 2</span></div>
+            <div class="conta-c erro"><div class="conta">6 × 7 = <s>48</s></div><div class="certo">A resposta é <b>42</b></div></div>
+            <div class="conta-c"><div class="conta">6 × 7 =</div><div class="resp cheio ok">42</div></div>
+            <p class="aviso-app">Essa conta volta nas próximas folhas, até ficar fácil.</p>
+          </div>
+          <!-- 4 resultado -->
+          <div class="tl p4 tl-res">
+            <div class="res-cartao">
+              <div class="res-topo"><span class="nota">10/10</span><span class="carimbo">CARIMBO</span></div>
+              <b class="res-t">Muito bem, Ana!</b>
+              <p>Dia fechado com carimbo e perseverança.</p>
+              <div class="res-nums"><span><b>1:12</b>seu tempo</span><span><b>+2</b>figurinhas hoje</span></div>
+            </div>
+            <img class="res-pacote" src="stickers/pacotes/espaco.webp" alt="" width="150" height="210" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ol class="passos">
+      <li class="passo" data-n="1">
+        <span class="num">1</span>
+        <h3>Ele abre o link. Só isso.</h3>
+        <p>Você cadastra seu filho em um minuto e manda o link ou o QR code. A criança não precisa de e-mail nem de senha, e a tela de início já mostra o que tem para hoje.</p>
+      </li>
+      <li class="passo" data-n="2">
+        <span class="num">2</span>
+        <h3>Faz a folha do dia</h3>
+        <p>Dez contas por vez, no ano dele e no nível em que ele está. As folhas do dia começam fáceis e vão subindo. O tempo aparece só para ele tentar bater o próprio recorde.</p>
+      </li>
+      <li class="passo" data-n="3">
+        <span class="num">3</span>
+        <h3>Errou? Corrige na hora</h3>
+        <p>A resposta certa aparece e ele refaz a conta ali mesmo. O que foi difícil volta como reforço nas folhas seguintes, sem ninguém precisar lembrar.</p>
+      </li>
+      <li class="passo" data-n="4">
+        <span class="num">4</span>
+        <h3>Fecha o dia e ganha o pacotinho</h3>
+        <p>Carimbo verde na folha, mais um dia na sequência e figurinhas novas para o álbum. Amanhã tem mais, e ele sabe disso.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ ÁLBUM ============ -->
+<section class="album" id="album" data-scroll>
+  <div class="sec-cab">
+    <p class="sobre"><span class="pingo"></span>Figurinhas</p>
+    <h2>O álbum é o motivo de ele voltar amanhã</h2>
+    <p class="sub">Cinco álbuns com 52 figurinhas cada, das comuns às ultrarraras. Elas não se compram: só saem de pacotinho, e pacotinho só sai de dia estudado.</p>
+  </div>
+
+  <div class="leque" aria-label="Capas dos cinco álbuns">
+    <img style="--i:-2;--a:2" src="stickers/capas/bandeiras.webp" alt="Álbum Bandeiras do Mundo" width="640" height="853" loading="lazy">
+    <img style="--i:-1;--a:1" src="stickers/capas/pets.webp" alt="Álbum Gatinhos e Cachorrinhos" width="640" height="853" loading="lazy">
+    <img style="--i:0;--a:0" src="stickers/capas/dinossauros.webp" alt="Álbum Dinossauros" width="640" height="853" loading="lazy">
+    <img style="--i:1;--a:1" src="stickers/capas/espaco.webp" alt="Álbum Corpos do Espaço" width="640" height="853" loading="lazy">
+    <img style="--i:2;--a:2" src="stickers/capas/ameacados.webp" alt="Álbum Animais Ameaçados" width="640" height="853" loading="lazy">
+  </div>
+
+  <div class="album-grade">
+    <div class="pagina" aria-hidden="true">
+      <div class="pg-cab"><b>Dinossauros</b><span>12 de 52</span></div>
+      <div class="casas">
+        <span class="casa cola" style="--r:-4deg"><img src="stickers/dinossauros/09.webp" alt="" loading="lazy"></span>
+        <span class="casa cola" style="--r:3deg"><img src="stickers/dinossauros/12.webp" alt="" loading="lazy"></span>
+        <span class="casa vazia">03</span>
+        <span class="casa cola" style="--r:-2deg"><img src="stickers/dinossauros/16.webp" alt="" loading="lazy"></span>
+        <span class="casa vazia">05</span>
+        <span class="casa cola" style="--r:5deg"><img src="stickers/dinossauros/24.webp" alt="" loading="lazy"></span>
+        <span class="casa cola" style="--r:-3deg"><img src="stickers/dinossauros/05.webp" alt="" loading="lazy"></span>
+        <span class="casa vazia">08</span>
+        <span class="casa cola" style="--r:2deg"><img src="stickers/dinossauros/33.webp" alt="" loading="lazy"></span>
+      </div>
+    </div>
+
+    <ul class="album-pts">
+      <li class="rv"><span class="bola" style="--c:var(--sun)"></span><div><h3>Estudou, ganhou</h3><p>Dia fechado, carimbo e dias seguidos rendem pacotinhos. Quem mantém a sequência ganha figurinhas extras.</p></div></li>
+      <li class="rv"><span class="bola" style="--c:var(--coral)"></span><div><h3>Repetida vira troca</h3><p>No VIP, ele adiciona os amigos e troca as repetidas, como no recreio.</p></div></li>
+      <li class="rv"><span class="bola" style="--c:var(--mint)"></span><div><h3>Você pode colecionar junto</h3><p>Ligue o álbum do responsável e cada figurinha que ele abre vale uma para você. Depois é sentar e trocar.</p></div></li>
+    </ul>
+  </div>
+
+  <div class="dentro">
+    <div class="dentro-video">
+      <video controls playsinline preload="none" poster="video/boas-vindas.jpg" width="720" height="1280">
+        <source src="video/boas-vindas.mp4" type="video/mp4">
+        <track kind="captions" srclang="pt-BR" label="Português" src="video/boas-vindas.vtt" default>
+      </video>
+    </div>
+    <div class="dentro-txt rv">
+      <h3>Veja o app por dentro em 35 segundos</h3>
+      <p>Este é o vídeo que a criança assiste na primeira vez que entra: o álbum da mesa, a gaveta com os outros álbuns e as duas trilhas de treino.</p>
+      <a class="bt bt-p" href="./?cadastro=1" data-app>Quero testar com meu filho</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAIS ============ -->
+<section class="pais" id="pais">
+  <div class="pais-grade">
+    <div class="pais-txt">
+      <p class="sobre"><span class="pingo"></span>Para os pais</p>
+      <h2>Você fica sabendo onde ele trava, sem ficar em cima</h2>
+      <p class="sub">O painel mostra o que foi feito, quanto tempo levou e quais contas ainda pedem ajuda. Dá para olhar em um minuto, no intervalo do trabalho.</p>
+      <ul class="lista-ok">
+        <li class="rv"><b>Resumo da semana.</b> Dias estudados, folhas feitas e acertos de primeira.</li>
+        <li class="rv"><b>Histórico de cada folha.</b> Conta por conta, com o tempo e o que ele errou.</li>
+        <li class="rv"><b>Aba Atenção, no VIP.</b> Os assuntos com mais erro, as contas em reforço e as mais demoradas.</li>
+        <li class="rv"><b>Você decide o ritmo.</b> Escolhe o ano, os dias de estudo e quantas folhas por dia.</li>
+      </ul>
+      <a class="bt bt-p" href="./?cadastro=1" data-app>Criar minha conta de responsável</a>
+    </div>
+
+    <div class="painel" id="painel" aria-hidden="true">
+      <div class="pn-cab"><span class="pn-av">A</span><div><b>Ana</b><small>3º ano · responsável</small></div></div>
+      <div class="pn-abas"><span>Resumo</span><span>Histórico</span><span class="on">Atenção</span></div>
+      <div class="pn-sem">
+        <small>ESTA SEMANA</small>
+        <div class="fio sem"><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i></i><i></i></div>
+        <div class="sem-leg"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
+      </div>
+      <small class="pn-t">CONTAS QUE MAIS PEDEM AJUDA</small>
+      <div class="pn-l"><b>7 × 8</b><span class="barra"><i style="--w:82%"></i></span><em>errou 4 de 6</em></div>
+      <div class="pn-l"><b>6 × 7</b><span class="barra"><i style="--w:58%"></i></span><em>errou 3 de 7</em></div>
+      <div class="pn-l"><b>9 × 6</b><span class="barra"><i style="--w:34%"></i></span><em>errou 2 de 8</em></div>
+      <small class="pn-t">MAIS DEMORADA</small>
+      <div class="pn-l lento"><b>63 ÷ 9</b><em>9 segundos em média</em></div>
+      <p class="pn-dica">Vale treinar a tabuada do 7 com ela esta semana.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRILHAS ============ -->
+<section class="trilhas" id="trilhas" data-scroll>
+  <div class="sec-cab">
+    <p class="sobre"><span class="pingo"></span>Método</p>
+    <h2>Duas trilhas, um hábito só</h2>
+  </div>
+  <div class="tr-grade">
+    <article class="tr tr-bncc rv">
+      <h3>Trilha BNCC</h3>
+      <p class="tr-sub">O conteúdo da escola, um passo de cada vez</p>
+      <p>As folhas seguem as habilidades de matemática da Base Nacional Comum Curricular, do 1º ao 5º ano. Cada nível só abre quando o anterior está firme, e toda folha traz revisão do que já passou.</p>
+      <ul><li>Você escolhe o ano e o ponto de partida</li><li>Vídeos curtos explicam cada habilidade</li><li>Todos os anos liberados, até no Grátis</li></ul>
+    </article>
+    <article class="tr tr-turbo rv">
+      <h3>Trilha Turbo <span class="etq">VIP</span></h3>
+      <p class="tr-sub">Cinco minutos para parar de contar nos dedos</p>
+      <p>Treino das contas básicas até a resposta sair de cabeça. A criança tenta lembrar antes de ver a resposta, é corrigida na hora e revê cada conta em intervalos que vão aumentando.</p>
+      <div class="espaco" aria-label="Cada conta volta depois de 1, 3, 7, 14 e 30 dias">
+        <span class="esp-fio"></span>
+        <span class="esp-b" style="--t:.02;--l:2%"><i></i>1 dia</span>
+        <span class="esp-b" style="--t:.18;--l:16%"><i></i>3 dias</span>
+        <span class="esp-b" style="--t:.36;--l:36%"><i></i>7 dias</span>
+        <span class="esp-b" style="--t:.58;--l:62%"><i></i>14 dias</span>
+        <span class="esp-b" style="--t:.86;--l:98%"><i></i>30 dias</span>
+      </div>
+      <ul><li>Poucas contas novas por vez</li><li>As que se confundem, como 6 × 7 e 7 × 7, nunca treinam juntas</li><li>Sem ranking e sem cronômetro cobrando: a meta é superar o próprio tempo</li></ul>
+    </article>
+  </div>
+  <p class="tr-nota">A Trilha Turbo é baseada em pesquisas sobre como a memória aprende as contas: lembrar antes de ver, correção imediata e revisão espaçada. Ela é um complemento da escola e não substitui avaliação profissional em caso de dificuldade de aprendizagem.</p>
+</section>
+
+<!-- ============ PLANOS ============ -->
+<section class="planos" id="planos">
+  <div class="sec-cab">
+    <p class="sobre"><span class="pingo"></span>Planos</p>
+    <h2>Comece grátis. Decida depois.</h2>
+    <p class="sub">Toda conta nova ganha 14 dias de VIP completo, sem cartão. Quando o teste acaba, você escolhe: assina ou segue no Grátis.</p>
+  </div>
+
+  <div class="pl-grade">
+    <article class="pl rv">
+      <h3>Grátis</h3>
+      <p class="preco"><b>R$ 0</b></p>
+      <p class="pl-sub">Para criar o hábito e conhecer.</p>
+      <ul>
+        <li>1 criança</li>
+        <li>2 folhas por dia</li>
+        <li>Todos os anos, do 1º ao 5º, com vídeos</li>
+        <li>1 álbum de figurinhas</li>
+        <li>Painel com resumo e histórico</li>
+      </ul>
+      <a class="bt bt-s bt-l" href="./?cadastro=1" data-app>Começar grátis</a>
+    </article>
+
+    <article class="pl pl-top rv">
+      <span class="selo">33% de desconto</span>
+      <h3>VIP anual</h3>
+      <p class="preco"><b>R$ 199</b><small>/ano</small></p>
+      <p class="pl-sub">Sai a <b>R$ 16,58 por mês</b>. Menos de R$ 0,55 por dia para a família inteira.</p>
+      <ul>
+        <li>Até 4 crianças na mesma conta</li>
+        <li>Todas as folhas do programa, 5 ou mais por dia</li>
+        <li>Todos os álbuns</li>
+        <li>Amigos e troca de figurinhas</li>
+        <li>Trilha Turbo</li>
+        <li>Painel completo, com a aba Atenção</li>
+        <li>Álbum do responsável</li>
+      </ul>
+      <a class="bt bt-p bt-l" href="./?cadastro=1" data-app>Testar o VIP por 14 dias</a>
+      <p class="pl-nota">Sem cartão no teste.</p>
+    </article>
+
+    <article class="pl rv">
+      <h3>VIP mensal</h3>
+      <p class="preco"><b>R$ 24,90</b><small>/mês</small></p>
+      <p class="pl-sub">Tudo do VIP, mês a mês.</p>
+      <ul>
+        <li>Até 4 crianças na mesma conta</li>
+        <li>Tudo o que o VIP anual tem</li>
+        <li>Cancele quando quiser</li>
+      </ul>
+      <a class="bt bt-s bt-l" href="./?cadastro=1" data-app>Testar o VIP por 14 dias</a>
+      <p class="pl-nota">Sem cartão no teste.</p>
+    </article>
+  </div>
+
+  <div class="garantias">
+    <div class="rv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.4-1.5-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg><p><b>Nada se perde.</b> Se o VIP acabar, figurinhas, amigos e histórico ficam guardados.</p></div>
+    <div class="rv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><p><b>Cancele quando quiser.</b> O VIP vale até o fim do período pago.</p></div>
+    <div class="rv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/></svg><p><b>Pix, cartão ou boleto.</b> Pagamento em página segura, com nota fiscal.</p></div>
+  </div>
+</section>
+
+<!-- ============ PERGUNTAS ============ -->
+<section class="faq" id="perguntas">
+  <div class="sec-cab">
+    <p class="sobre"><span class="pingo"></span>Perguntas de quem está decidindo</p>
+    <h2>Antes de criar a conta</h2>
+  </div>
+  <div class="faq-l">
+    <details class="rv"><summary>Preciso colocar cartão para testar?</summary><p>Não. Você cria a conta com nome, e-mail e senha, e os 14 dias de VIP começam na hora. Nada é cobrado no fim do teste: se você não assinar, a conta passa para o plano Grátis.</p></details>
+    <details class="rv"><summary>Meu filho precisa de e-mail ou senha?</summary><p>Não. Você cadastra a criança no seu painel e envia um link ou QR code. Ela abre e já está na área dela.</p></details>
+    <details class="rv"><summary>Funciona em qual aparelho?</summary><p>Em qualquer celular, tablet ou computador com navegador. Dá para instalar na tela inicial, como um aplicativo, sem passar por loja.</p></details>
+    <details class="rv"><summary>Quanto tempo ele vai ficar na tela?</summary><p>Pouco, e com hora para acabar. Cada folha tem dez contas, e é você quem define quantas folhas o dia tem. Na Trilha Turbo, a sessão vai até cinco minutos. Fechou o dia, o app avisa que acabou e só volta no próximo dia de estudo.</p></details>
+    <details class="rv"><summary>O cronômetro não deixa a criança ansiosa?</summary><p>O tempo nunca é comparado com o de outras crianças e não existe ranking. Na Trilha Turbo ele nem aparece no começo. Pesquisas mostram que a pressão de tempo atrapalha crianças ansiosas, e o app foi desenhado para evitar isso: a única meta é superar o próprio tempo.</p></details>
+    <details class="rv"><summary>Isso é comprovado cientificamente?</summary><p>Cada prática da Trilha Turbo é sustentada por pesquisas publicadas sobre aprendizagem de contas. A trilha em si, como produto, ainda não passou por um estudo próprio. Preferimos dizer isso com todas as letras.</p></details>
+    <details class="rv"><summary>Substitui a escola ou o reforço?</summary><p>Não. A Folhinha cuida do treino diário das contas. Compreensão e resolução de problemas continuam com a escola. Se seu filho tem muita dificuldade, vale procurar um profissional e usar o app como complemento.</p></details>
+    <details class="rv"><summary>Tenho mais de um filho. Como fica?</summary><p>O VIP é por família: até quatro crianças na mesma conta, cada uma com seu ano, seu álbum e seu ritmo. No Grátis é uma criança.</p></details>
+    <details class="rv"><summary>E os dados do meu filho?</summary><p>A criança não cria conta nem informa e-mail. Os dados de estudo só são usados para melhorar o sistema se você autorizar, ficam sem o nome do aluno, e você muda essa resposta quando quiser no seu perfil.</p></details>
+    <details class="rv"><summary>Sou professor. Posso usar?</summary><p>Pode. No cadastro, escolha “Professor(a)” e cadastre seus alunos do mesmo jeito. Cada um recebe o próprio link.</p></details>
+  </div>
+</section>
+
+<!-- ============ FECHO ============ -->
+<section class="fecho" id="fecho">
+  <div class="fecho-in">
+    <div class="fecho-arte" aria-hidden="true">
+      <img class="pc" src="stickers/pacotes/pets.webp" alt="" width="370" height="520" loading="lazy">
+      <img class="sf s1" src="stickers/pets/40.webp" alt="" loading="lazy">
+      <img class="sf s2" src="stickers/ameacados/40.webp" alt="" loading="lazy">
+      <img class="sf s3" src="stickers/espaco/12.webp" alt="" loading="lazy">
+      <img class="sf s4" src="stickers/dinossauros/12.webp" alt="" loading="lazy">
+    </div>
+    <div class="fecho-txt">
+      <h2>A primeira folha pode ser hoje.</h2>
+      <p>Crie a conta, cadastre seu filho e mande o link. Em poucos minutos ele abre o primeiro pacotinho de boas-vindas.</p>
+      <a class="bt bt-p bt-g" href="./?cadastro=1" data-app>Criar conta grátis</a>
+      <p class="nota-cta claro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>14 dias de VIP, sem cartão. Leva menos de dois minutos.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="rodape">
+  <div class="rodape-in">
+    <img src="marca/logo-escuro.svg" alt="Folhinha VIP" width="160" height="36" loading="lazy">
+    <nav aria-label="Rodapé"><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#perguntas">Perguntas</a><a href="./?entrar=1" data-app>Entrar</a></nav>
+    <p>A Trilha Turbo é baseada em pesquisas sobre aprendizagem de fatos aritméticos (prática de recuperação, espaçamento, feedback). Não substitui avaliação profissional em caso de dificuldades de aprendizagem.</p>
+    <p class="aluno">É aluno? Abra o link que seu pai ou professor enviou.</p>
+  </div>
+</footer>
+
+<div class="barra-cta" id="barraCta"><span><b>14 dias de VIP grátis</b>Sem cartão</span><a class="bt bt-p" href="./?cadastro=1" data-app>Começar</a></div>
+
+<script src="landing.js"></script>
+</body>
+</html>

@@ -643,7 +643,10 @@ FC.adultApp=async function(){
   var r=await sb.auth.getSession();
   if(recovery&&r.data.session){U.user=r.data.session.user;return showNewPassword()}
   if(r.data.session){U.user=r.data.session.user;return start()}
-  showAuth("login");
+  /* Botões da página de apresentação (landing.html): ?cadastro=1 abre direto em Cadastrar; ?entrar=1, em Entrar. O parâmetro sai do endereço. */
+  var deLp=/[?&](cadastro|entrar)=/.exec(location.search);
+  if(deLp)try{var ul=new URL(location.href);ul.searchParams.delete("cadastro");ul.searchParams.delete("entrar");history.replaceState(null,"",ul.pathname+ul.search+ul.hash)}catch(e){}
+  showAuth(deLp&&deLp[1]==="cadastro"?"reg":"login");
 };
 
 /* ---------- e-mail ainda não confirmado ----------
@@ -750,7 +753,7 @@ function showAuth(tab,msg,ok){
     '<p class="msg'+(ok?" good":" bad")+'" id="authMsg" role="alert">'+esc(msg||"")+'</p>'+
     '<button class="btn" type="submit" id="authBtn">'+(tab==="reg"?"Criar conta":"Entrar")+'</button>'+
     (tab==="login"?'<button type="button" class="link" id="forgot">Esqueci minha senha</button>':'')+'</form></div>'+
-    '<p class="foot-note">Aluno? Abra o link que seu pai ou professor enviou.</p>');
+    '<p class="foot-note">Aluno? Abra o link que seu pai ou professor enviou.</p><p class="foot-note"><a href="/conheca">Conheça a Folhinha VIP</a></p>');
   $$(".tab").forEach(function(b){b.onclick=function(){showAuth(b.getAttribute("data-t"))}});
   var msgEl=$("#authMsg");
   function say(t,good){msgEl.textContent=t;msgEl.className="msg "+(good?"good":"bad")}
