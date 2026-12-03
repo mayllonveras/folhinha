@@ -290,6 +290,8 @@ function jogar(st,dia,o){
 {
   igual(T.metaDe(aluno({idade:7})),P.META_6_8,"6 a 8 anos: meta inicial");
   igual(T.metaDe(aluno({idade:10})),P.META_9_11,"9 a 11 anos: meta inicial");
+  igual(T.metaDe(aluno({idade:6})),P.META_1ANO,"1º ano: meta inicial mais folgada (3 s)");
+  igual(T.metaDe(aluno({idade:8,ano:1})),P.META_1ANO,"1º ano pelo ano informado, mesmo com 8 anos");
   const mk=lat=>{const st=aluno({idade:7});T.catalogo().soma.facts.slice(0,12).forEach(f=>pôr(st,f.id,{s:4,lat}));return st};
   igual(T.metaDe(mk(700)),1.5*700+300,"meta individual = 1,5 × piso + 300 ms");
   igual(T.metaDe(mk(200)),P.META_MIN,"meta tem piso de 1 s");

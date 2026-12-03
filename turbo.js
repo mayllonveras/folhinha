@@ -7,6 +7,7 @@ var FC=root.FC=root.FC||{};
 var P={
   GATE:.85,                       /* fatos firmes (provável ou maduro) que a base precisa ter para abrir a operação seguinte */
   META_6_8:2000,META_9_11:1500,   /* meta inicial do tempo até o primeiro toque, em ms, por faixa de idade */
+  META_1ANO:3000,                 /* 1º ano: meta inicial mais folgada (decisão de 03/12/2026: as crianças do 1º ano levavam 2 a 3 s até nas contas mais fáceis) */
   META_MIN:1000,META_MAX:3000,PISO_FATOR:1.5,PISO_MARGEM:300,PISO_MIN_FATOS:10,
   TETO_TENT:40,TETO_SEG:300,      /* a sessão acaba em 40 tentativas ou 5 minutos */
   BLOCO_MIN:3,BLOCO_MAX:4,REPS_NOVO:3,REINSERCOES:4,APRENDENDO_MAX:8,
@@ -150,7 +151,7 @@ function portoes(st){
 
 /* ---------- meta de tempo (até o primeiro toque, em ms) ---------- */
 function metaDe(st){
-  var base=st.idade<=8?P.META_6_8:P.META_9_11,c=catalogo(),lats=[];
+  var base=anoDe(st)===1?P.META_1ANO:st.idade<=8?P.META_6_8:P.META_9_11,c=catalogo(),lats=[];
   ORDEM.forEach(function(o){c[o].facts.forEach(function(f){var s=st.fatos[f.id];if(s&&s.s>=4&&s.lat!=null)lats.push(s.lat)})});
   if(lats.length<P.PISO_MIN_FATOS)return base;
   lats.sort(function(a,b){return a-b});

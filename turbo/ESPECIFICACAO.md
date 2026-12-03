@@ -124,7 +124,7 @@ Status: *a testar*.
 
 ### 5.1 Meta de tempo
 
-- **Valor inicial:** 2,0 s até o primeiro toque para 6 a 8 anos; 1,5 s para 9 a 11 anos. Vem do limiar prático dos materiais comerciais (≤ 2 s e ≤ 1,5 s), que não é padrão experimental.
+- **Valor inicial:** 3,0 s até o primeiro toque no 1º ano (decisão do professor, 03/12/2026: as crianças do 1º ano levavam de 2 a 3 s até em 0 + n e 1 + 1); 2,0 s para os demais de 6 a 8 anos; 1,5 s para 9 a 11 anos. Vem do limiar prático dos materiais comerciais (≤ 2 s e ≤ 1,5 s), que não é padrão experimental.
 - **Meta individual:** depois de cerca de 10 fatos maduros, `1,5 × piso + 0,3 s`, em que o **piso** é a mediana do tempo até o primeiro toque dos fatos mais fáceis e mais firmes da própria criança naquela classe de aparelho. O resultado fica entre 1,0 s e 3,0 s.
 - O piso é medido **passivamente**, sem teste.
 
