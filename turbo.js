@@ -18,6 +18,33 @@ var P={
   T1_MIN:250                      /* abaixo disto o tempo até o primeiro toque é impossível (antecipou a resposta ou tocou antes da conta aparecer): não vale para promover */
 };
 var ORDEM=["soma","sub","mult","div"];
+
+/* ---------- degraus de dificuldade e curva por ano escolar ----------
+   Dentro de cada operação os fatos ficam em DEGRAUS, do mais fácil ao mais difícil (soma: resultado até 4, até 6, até 10 com 0/1/2,
+   até 10, +10, dobros e +9, os demais). A criança só recebe fatos novos (e revisões) dos degraus abertos. O degrau seguinte abre
+   quando uma fração dos fatos já abertos chegou a consolidando (estado 3).
+   O ano escolar decide: em que degrau começa, que fração precisa para subir (curva mais suave nos anos iniciais) e o TETO do ano
+   (o que se estuda naquele ano, pela BNCC). Passar do teto exige o conteúdo do ano firme (portão GATE), como uma operação nova.
+   O ano vem da idade (idade = ano + 5, como o banco calcula). */
+var NDEG={soma:7,sub:7,mult:7,div:7};
+var DEGRAUS={
+  soma:["Resultado até 4","Resultado até 6","Até 10 com 0, 1 e 2","Até 10","+10, +1 e +2 passando de 10","Dobros e +9","Os demais"],
+  mult:["×0 e ×1","×2","×10","×5","×4 e ×3","×9 e ×6","×7 e ×8"]
+};
+DEGRAUS.sub=["Resultado e parte até 4","Até 6","Até 10 tirando 0, 1 e 2","Até 10","Tirar de 11 a 20 (fáceis)","Desfaz dobros e −9","Os demais"];
+DEGRAUS.div=["÷1","÷2","÷10","÷5","÷4 e ÷3","÷9 e ÷6","÷7 e ÷8"];
+/* curva: ini = degrau aberto no começo; frac = fração dos fatos abertos em consolidando ou acima para abrir o degrau seguinte */
+/* bloco = fatos novos por sessão (mínimo e máximo): menor no 1º ano, para a novidade entrar devagar */
+/* porDegrau: true = esgota um degrau antes do seguinte (1º e 2º ano); false = segue a ordem das estratégias (famílias) entre os degraus
+   já abertos, o que traz contas um pouco mais difíceis mais cedo (3º ano em diante) */
+var CURVA={1:{ini:0,frac:.9,bloco:[2,3],porDegrau:true},2:{ini:0,frac:.8,bloco:[3,4],porDegrau:true},3:{ini:1,frac:.7,bloco:[3,4],porDegrau:false},
+  4:{ini:2,frac:.6,bloco:[3,4],porDegrau:false},5:{ini:3,frac:.5,bloco:[3,4],porDegrau:false}};
+/* teto do ano (último degrau que faz parte do conteúdo daquele ano), por operação:
+   1º ano: somas e subtrações até 10 (EF01MA06, EF01MA08). 2º: fatos até 20 (EF02MA05), ×2 a ×5 (EF02MA07), metade (EF02MA08).
+   3º: tabuadas do 2, 3, 4, 5 e 10 e divisão por elas (EF03MA03, EF03MA07, EF03MA08). 4º e 5º: tudo (EF04MA06, EF04MA07). */
+var TETO={1:{soma:3,sub:3,mult:0,div:0},2:{soma:6,sub:6,mult:4,div:1},3:{soma:6,sub:6,mult:4,div:4},4:{soma:6,sub:6,mult:6,div:6},5:{soma:6,sub:6,mult:6,div:6}};
+function degSoma(x,y){var a=Math.min(x,y),b=Math.max(x,y),w=a+b;return w<=4?0:w<=6?1:w<=10&&a<=2?2:w<=10?3:b==10||a<=2?4:a==b||b==9?5:6}
+var DEG_TAB=[0,1,2,3,4,4,5,5,6,6];
 var REQ={sub:"soma",mult:"soma",div:"mult"};
 
 /* ---------- catálogo de fatos ---------- */
@@ -28,6 +55,7 @@ function catalogo(){
   (function(){
     var fam=function(x,y){return x==0?0:x<=2?1:x==y?2:y==10?3:x+y==10?4:y==9?5:y-x==1?6:7},facts=[];
     for(var x=0;x<=10;x++)for(var y=x;y<=10;y++)facts.push({id:"+:"+x+":"+y,op:"soma",eq:x+" + "+y,res:x+y,whole:x+y,fam:fam(x,y),cells:x==y?[[x,y]]:[[x,y],[y,x]],nums:[x,y]});
+    facts.forEach(function(f){f.deg=degSoma(f.nums[0],f.nums[1])});
     c.soma={nome:"Soma",facts:facts,
       fams:["Somar zero","+1 e +2","Dobros","+10","Faz 10","+9","Quase-dobros","Os demais"],
       dicas:["Somar zero não muda o número.","Conte para a frente, 1 ou 2 passos.","Dobro: duas fileiras iguais.","10 + n: o 1 da dezena e o n da unidade.","Complete 10 primeiro e some o que sobrou.","Some 10 e tire 1.","Dobro do menor mais 1.","Decomponha em 10 e o que sobra."]};
@@ -35,6 +63,7 @@ function catalogo(){
   (function(){
     var fam=function(s,r){return s<=2?0:r==s?1:s==10?2:s+r==10?3:s==9?4:5},facts=[];
     for(var s=0;s<=10;s++)for(var r=0;r<=10;r++)facts.push({id:"-:"+s+":"+r,op:"sub",eq:(s+r)+" − "+s,res:r,whole:s+r,fam:fam(s,r),cells:[[s,r]],nums:[s,r]});
+    facts.forEach(function(f){f.deg=degSoma(f.nums[0],f.nums[1])});
     c.sub={nome:"Subtração",facts:facts,
       fams:["Tirar 0, 1 ou 2","Desfaz o dobro","Tirar 10","Desfaz o faz 10","Tirar 9","Os demais"],
       dicas:["Volte 0, 1 ou 2 passos.","Se sobra o mesmo que se tira, o todo é o dobro.","Tire a dezena: sobra o resto.","Pense na soma: 10 − 4 → 4 + ? = 10.","Tire 10 e devolva 1.","Pense na soma que falta."]};
@@ -43,6 +72,7 @@ function catalogo(){
     var prio=[[0,1],[2],[10],[5],[4],[3],[9],[6],[7],[8]],facts=[];
     var idx=function(n){for(var i=0;i<prio.length;i++)if(prio[i].indexOf(n)>=0)return i;return -1};
     for(var x=0;x<=10;x++)for(var y=x;y<=10;y++)facts.push({id:"×:"+x+":"+y,op:"mult",eq:x+" × "+y,res:x*y,whole:x*y,fam:Math.min(idx(x),idx(y)),cells:x==y?[[x,y]]:[[x,y],[y,x]],nums:[x,y]});
+    facts.forEach(function(f){f.deg=DEG_TAB[f.fam]});
     c.mult={nome:"Multiplicação",facts:facts,
       fams:["×0 e ×1","×2","×10","×5","×4","×3","×9","×6","×7","×8"],
       dicas:["Por 0 dá 0. Por 1 não muda.","Dobro.","Acrescente um zero.","Metade do ×10.","Dobro do dobro.","Dobro mais um grupo.","×10 menos um grupo.","×5 mais um grupo.","Separe em 5 + 2.","Dobro do ×4."]};
@@ -51,6 +81,7 @@ function catalogo(){
     var prio=[[1],[2],[10],[5],[4],[3],[9],[6],[7],[8]],facts=[];
     var idx=function(n){for(var i=0;i<prio.length;i++)if(prio[i].indexOf(n)>=0)return i;return -1};
     for(var d=1;d<=10;d++)for(var q=0;q<=10;q++)facts.push({id:"÷:"+d+":"+q,op:"div",eq:(d*q)+" ÷ "+d,res:q,whole:d*q,fam:idx(d),cells:[[d-1,q]],nums:[d,q]});
+    facts.forEach(function(f){f.deg=DEG_TAB[f.fam]});
     c.div={nome:"Divisão",facts:facts,
       fams:["÷1","÷2","÷10","÷5","÷4","÷3","÷9","÷6","÷7","÷8"],
       dicas:["Dividir por 1 não muda.","Metade.","Tire o zero.","Dobre e tire o zero.","Metade da metade.","Pense: 3 × ? = o número.","Pense: 9 × ? = o número.","Pense: 6 × ? = o número.","Pense: 7 × ? = o número.","Pense: 8 × ? = o número."]};
@@ -70,7 +101,7 @@ function mediana(v){if(!v.length)return null;v=v.slice().sort(function(a,b){retu
 /* liberadas: operações abertas ao aluno nesta versão (primeiro corte: só a soma). O portão continua valendo para as demais. */
 function novoAluno(o){
   o=o||{};
-  return {idade:o.idade||7,liberadas:o.liberadas||["soma"],fatos:{},aparelhos:{},premios:{},nivelamento:null};
+  return {idade:o.idade||7,ano:o.ano||null,liberadas:o.liberadas||["soma"],fatos:{},aparelhos:{},premios:{},nivelamento:null};
 }
 function fato(st,id){
   var f=st.fatos[id];
@@ -78,14 +109,34 @@ function fato(st,id){
   return f;
 }
 function estado(st,id){var f=st.fatos[id];return f?f.s:0}
+/* ano escolar (1 a 5): o informado, ou o que sai da idade */
+function anoDe(st){var a=st.ano||((st.idade||7)-5);return Math.max(1,Math.min(5,Math.round(a)))}
+function tetoDe(st,op){return TETO[anoDe(st)][op]}
+/* fração dos fatos da operação com degrau <= ate que estão em estado >= minS */
+function fracDe(st,op,ate,minS){
+  var n=0,ok=0;
+  catalogo()[op].facts.forEach(function(f){if(f.deg<=ate){n++;if(estado(st,f.id)>=minS)ok++}});
+  return n?ok/n:0;
+}
+/* último degrau aberto da operação para esta criança */
+function degrauAberto(st,op){
+  var cur=CURVA[anoDe(st)],teto=tetoDe(st,op),max=NDEG[op]-1,k=Math.min(cur.ini,teto);
+  while(k<max){
+    if(k+1>teto&&fracDe(st,op,teto,4)<P.GATE)break;   /* além do conteúdo do ano: só com o do ano firme */
+    if(fracDe(st,op,k,3)<cur.frac)break;
+    k++;
+  }
+  return k;
+}
 
 /* ---------- portões ---------- */
 function portoes(st){
   var c=catalogo(),r={};
+  /* o portão olha o conteúdo do ano (degraus até o teto): no 1º ano, a subtração abre com as somas até 10 firmes */
   ORDEM.forEach(function(o){
-    var fs=c[o].facts,firm=0;
+    var teto=tetoDe(st,o),fs=c[o].facts.filter(function(f){return f.deg<=teto}),firm=0;
     fs.forEach(function(f){if(estado(st,f.id)>=4)firm++});
-    r[o]={firmes:firm,total:fs.length,pct:firm/fs.length};
+    r[o]={firmes:firm,total:fs.length,pct:fs.length?firm/fs.length:0,teto:teto,degrau:degrauAberto(st,o)};
   });
   ORDEM.forEach(function(o){
     var req=REQ[o];
@@ -118,21 +169,26 @@ function dicaPara(f){
 /* ---------- sessão ---------- */
 function proximoBloco(st,portoesAgora){
   /* Carga reduzida (pré-requisitos fracos na primeira entrada): 1 a 2 fatos novos por sessão. */
-  var maxB=st.cargaReduzida?2:P.BLOCO_MAX,minB=st.cargaReduzida?1:P.BLOCO_MIN;
+  var cb=CURVA[anoDe(st)].bloco,maxB=st.cargaReduzida?Math.min(2,cb[1]):cb[1],minB=st.cargaReduzida?1:cb[0];
   var c=catalogo(),pt=portoesAgora||portoes(st),aprendendo=0;
-  ORDEM.forEach(function(o){c[o].facts.forEach(function(f){var e=estado(st,f.id);if(e===1||e===2)aprendendo++})});
+  /* só contam os fatos ativos (operação aberta e degrau aberto): os de degraus ainda fechados ficam em pausa */
+  ORDEM.forEach(function(o){if(pt[o].bloqueada)return;c[o].facts.forEach(function(f){var e=estado(st,f.id);if((e===1||e===2)&&f.deg<=pt[o].degrau)aprendendo++})});
   if(aprendendo>=P.APRENDENDO_MAX)return [];
-  for(var i=0;i<ORDEM.length;i++){
+  /* primeiro o conteúdo do ano em todas as operações; só depois o que passa do teto */
+  var porDeg=CURVA[anoDe(st)].porDegrau;
+  for(var passo=0;passo<2;passo++)for(var i=0;i<ORDEM.length;i++){
     var o=ORDEM[i];if(pt[o].bloqueada)continue;
-    var pool=c[o].facts.filter(function(f){return estado(st,f.id)===0}).sort(function(a,b){return a.fam-b.fam||a.ordem-b.ordem});
+    var lim=passo===0?Math.min(pt[o].degrau,pt[o].teto):pt[o].degrau;
+    var pool=c[o].facts.filter(function(f){return f.deg<=lim&&estado(st,f.id)===0}).sort(porDeg?function(a,b){return a.deg-b.deg||a.fam-b.fam||a.ordem-b.ordem}:function(a,b){return a.fam-b.fam||a.deg-b.deg||a.ordem-b.ordem});
     if(!pool.length)continue;
+    pool.forEach(function(f){f._g=porDeg?f.deg*100+f.fam:f.fam});
     /* Uma família por vez, na ordem. Dentro dela, sem número repetido entre os fatos do bloco quando a família permite
        (em "Somar zero" ou "×0" todos os fatos têm o mesmo número, então completa até o mínimo mesmo assim).
        Só passa para a família seguinte se a atual tem menos fatos novos do que o mínimo do bloco. */
     var bloco=[],usados={},fams=[];
-    pool.forEach(function(f){if(fams.indexOf(f.fam)<0)fams.push(f.fam)});
+    pool.forEach(function(f){if(fams.indexOf(f._g)<0)fams.push(f._g)});   /* "família" aqui é família dentro do degrau */
     for(var k=0;k<fams.length&&bloco.length<minB;k++){
-      var daFam=pool.filter(function(f){return f.fam===fams[k]}),ini=bloco.length;
+      var daFam=pool.filter(function(f){return f._g===fams[k]});
       daFam.forEach(function(f){
         if(bloco.length>=maxB)return;
         var meus=f.nums.filter(function(v,i){return f.nums.indexOf(v)===i});
@@ -152,7 +208,8 @@ function iniciarSessao(st,o){
     if(pt[op].bloqueada)return;
     c[op].facts.forEach(function(f){
       var s=st.fatos[f.id];
-      if(s&&s.s>=1&&s.due!=null&&s.due<=dia)vencidas.push(f);
+      /* fato de degrau ainda fechado (por exemplo 9 + 9 marcado pelo nivelamento no 1º ano) fica em pausa até o degrau abrir */
+      if(s&&s.s>=1&&s.due!=null&&s.due<=dia&&f.deg<=pt[op].degrau)vencidas.push(f);
     });
   });
   vencidas.sort(function(a,b){var x=st.fatos[a.id],y=st.fatos[b.id];return (x.due-y.due)||((y.stub?1:0)-(x.stub?1:0))||(x.s-y.s)});
@@ -261,7 +318,7 @@ function resumo(st){
   ORDEM.forEach(function(o){
     var cont={0:0,1:0,2:0,3:0,4:0,5:0};
     c[o].facts.forEach(function(f){var s=st.fatos[f.id];cont[s?s.s:0]++;if(s&&s.stub)r.teimosos.push(f.id)});
-    r.ops[o]={estados:cont,firmes:pt[o].firmes,total:pt[o].total,pct:pt[o].pct,bloqueada:pt[o].bloqueada,liberada:pt[o].liberada,portaoAberto:pt[o].portaoAberto};
+    r.ops[o]={estados:cont,degrau:pt[o].degrau,teto:pt[o].teto,firmes:pt[o].firmes,total:pt[o].total,pct:pt[o].pct,bloqueada:pt[o].bloqueada,liberada:pt[o].liberada,portaoAberto:pt[o].portaoAberto};
   });
   return r;
 }
@@ -301,7 +358,9 @@ function nivelamentoAplicar(st,nv,dia,rnd){
     /* Revisões espalhadas (NIVELAMENTO_POR_DIA por dia): primeiro as famílias lentas, depois as mais difíceis; dentro de cada família, em ordem embaralhada.
        Na ordem do catálogo a criança revisava 0+0, 0+1, 0+2… por dias seguidos, o que é fácil demais e previsível. */
     var lenta=function(f){return nv.resultados[f.fam]==="lento"?1:0};
-    var alvos=c[nv.op].facts.filter(function(f){return f.fam<=H&&estado(st,f.id)===0});
+    /* só dentro do conteúdo do ano: no 1º ano, passar na sentinela dos dobros (3 + 3) não marca 9 + 9 */
+    var teto=tetoDe(st,nv.op);
+    var alvos=c[nv.op].facts.filter(function(f){return f.fam<=H&&f.deg<=teto&&estado(st,f.id)===0});
     alvos=embaralhar(alvos,rnd).sort(function(a,b){return lenta(b)-lenta(a)||b.fam-a.fam});
     alvos.forEach(function(f){
       var alvo=nv.resultados[f.fam]==="lento"?2:3,x=fato(st,f.id);
@@ -318,7 +377,7 @@ function diaDe(s){if(s==null)return null;var p=String(s).slice(0,10).split("-");
 function dataDe(n){return n==null?null:new Date(n*86400000).toISOString().slice(0,10)}
 /* Resposta de student_turbo_get -> estado do motor. dia = hoje (número); se a figurinha de hoje já saiu, o motor sabe. */
 function deBanco(d,dia){
-  var st=novoAluno({idade:d.age,liberadas:d.unlocked});
+  var st=novoAluno({idade:d.age,ano:d.grade,liberadas:d.unlocked});
   st.aparelhos=Object.assign({},d.devices||{});
   st.nivelamento=d.placement||null;
   st.cargaReduzida=!!(d.placement&&d.placement.pre&&d.placement.pre.falhou);
@@ -350,7 +409,7 @@ function planoDoDia(st,dia,aparelho){
 /* O app precisa do nivelamento? Só quem ainda não tem fato nenhum, não fez e os pais não pularam. */
 function precisaNivelamento(st){return !st.nivelamento&&!st.pularNivelamento&&Object.keys(st.fatos).length===0}
 
-FC.turbo={P:P,ORDEM:ORDEM,REQ:REQ,catalogo:catalogo,porId:porId,rng:rng,novoAluno:novoAluno,estado:estado,fato:fato,portoes:portoes,metaDe:metaDe,
+FC.turbo={P:P,ORDEM:ORDEM,REQ:REQ,DEGRAUS:DEGRAUS,CURVA:CURVA,TETO:TETO,anoDe:anoDe,degrauAberto:degrauAberto,catalogo:catalogo,porId:porId,rng:rng,novoAluno:novoAluno,estado:estado,fato:fato,portoes:portoes,metaDe:metaDe,
   dicaPara:dicaPara,proximoBloco:proximoBloco,iniciarSessao:iniciarSessao,proximo:proximo,registrar:registrar,concluida:concluida,ehChute:ehChute,
   finalizarSessao:finalizarSessao,resumo:resumo,diaDe:diaDe,dataDe:dataDe,deBanco:deBanco,fatosParaBanco:fatosParaBanco,planoDoDia:planoDoDia,precisaNivelamento:precisaNivelamento,
   nivelamento:{sentinelas:sentinelas,inicio:nivelamentoInicio,proximo:nivelamentoProximo,registrar:nivelamentoRegistrar,classificar:classificar,aplicar:nivelamentoAplicar}};

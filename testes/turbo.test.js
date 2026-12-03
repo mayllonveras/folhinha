@@ -99,9 +99,9 @@ function jogar(st,dia,o){
   igual(rep,0,"nenhum número aparece em dois fatos do bloco: "+b.map(f=>f.eq).join(", "));
   /* família em que todos os fatos têm o mesmo número: completa o mínimo mesmo assim, sem misturar outra família */
   const b0=T.proximoBloco(aluno());ok(b0.length===P.BLOCO_MIN&&b0.every(f=>f.fam===0),"Somar zero: bloco mínimo da própria família");
-  /* família pequena (Faz 10 tem 2 fatos novos): completa com a família seguinte */
-  const st4=aluno();T.catalogo().soma.facts.filter(f=>f.fam<4).forEach(f=>pôr(st4,f.id,{s:3,due:99}));
-  const b4=T.proximoBloco(st4);ok(b4.length>=P.BLOCO_MIN&&b4.length<=P.BLOCO_MAX&&b4[0].fam===4&&b4.some(f=>f.fam===5),"família pequena completa com a seguinte, sem passar do máximo: "+b4.map(f=>f.eq).join(", "));
+  /* família pequena dentro do degrau (dobros no degrau "até 10" tem 2 fatos): completa com a família seguinte do mesmo degrau */
+  const st4=aluno();T.catalogo().soma.facts.filter(f=>f.deg<3).forEach(f=>pôr(st4,f.id,{s:3,due:99}));
+  const b4=T.proximoBloco(st4);ok(b4.length>=P.BLOCO_MIN&&b4.length<=P.BLOCO_MAX&&b4.every(f=>f.deg===3)&&b4.every((f,i)=>!i||b4[i-1].fam<=f.fam)&&new Set(b4.map(f=>f.fam)).size>1,"família pequena completa com a seguinte, sem passar do máximo nem do degrau: "+b4.map(f=>f.eq).join(", "));
   /* em qualquer ponto da trilha o bloco fica entre o mínimo e o máximo (ou 1 a 2 com carga reduzida) */
   {let estouro=0,curto=0;
    for(const lib of [["soma"],["soma","sub","mult","div"]])for(const red of [false,true])for(let k=0;k<=12;k++){
@@ -115,10 +115,53 @@ function jogar(st,dia,o){
    }
    igual(estouro,0,"nenhum bloco passa do máximo");igual(curto,0,"nenhum bloco abaixo do mínimo");}
   /* fila de aprendizagem cheia: não entra fato novo */
-  const st3=aluno();T.catalogo().soma.facts.slice(0,8).forEach(f=>pôr(st3,f.id,{s:2,due:5}));
+  const st3=aluno();T.catalogo().soma.facts.filter(f=>f.deg===0).slice(0,8).forEach(f=>pôr(st3,f.id,{s:2,due:5}));
   igual(T.proximoBloco(st3).length,0,"com 8 fatos aprendendo, nenhum fato novo entra");
   /* nunca traz fato de operação bloqueada */
   ok(T.proximoBloco(aluno()).every(f=>f.op==="soma"),"só soma no primeiro corte");
+}
+
+/* ---------- 3b. degraus e curva por ano escolar ---------- */
+{
+  const C=T.catalogo(),soma=C.soma.facts;
+  igual(soma.length,soma.filter(f=>f.deg>=0&&f.deg<=6).length,"todo fato da soma tem degrau");
+  ok(soma.filter(f=>f.deg===0).every(f=>f.res<=4),"degrau 0 da soma: resultado até 4");
+  ok(soma.filter(f=>f.deg<=3).every(f=>f.res<=10),"degraus 0 a 3 da soma: resultado até 10");
+  ok(["+:9:9","+:8:8","+:7:7","+:7:9"].every(id=>T.porId(id).deg>=5),"9 + 9, 8 + 8, 7 + 7 e 7 + 9 ficam nos últimos degraus");
+  /* ano vem da idade */
+  igual(T.anoDe(T.novoAluno({idade:6})),1,"6 anos = 1º ano");igual(T.anoDe(T.novoAluno({idade:9})),4,"9 anos = 4º ano");
+  igual(T.anoDe(T.novoAluno({idade:6,ano:3})),3,"ano informado vale mais que a idade");
+  /* começo: 1º ano só resultado até 4; 4º ano já começa mais acima */
+  const p1=T.novoAluno({idade:6}),p4=T.novoAluno({idade:9});
+  igual(T.degrauAberto(p1,"soma"),0,"1º ano começa no degrau 0");
+  ok(T.proximoBloco(p1).every(f=>f.res<=4),"primeiro bloco do 1º ano: resultado até 4");
+  igual(T.degrauAberto(p4,"soma"),2,"4º ano começa no degrau 2");
+  /* subir: 1º ano precisa de 90% do aberto em consolidando; 2º ano, 80% */
+  const d0=soma.filter(f=>f.deg===0);
+  const m1=T.novoAluno({idade:6}),m2=T.novoAluno({idade:7});d0.slice(0,8).forEach(f=>{pôr(m1,f.id,{s:3,due:99});pôr(m2,f.id,{s:3,due:99})});
+  igual(T.degrauAberto(m1,"soma"),0,"1º ano: 8 de 9 (89%) não abre o degrau seguinte");
+  igual(T.degrauAberto(m2,"soma"),1,"2º ano: 8 de 9 abre o degrau seguinte");
+  pôr(m1,d0[8].id,{s:3,due:99});igual(T.degrauAberto(m1,"soma"),1,"1º ano: 9 de 9 abre o degrau seguinte");
+  ok(T.proximoBloco(T.novoAluno({idade:6})).length<=3,"1º ano: bloco novo de no máximo 3 fatos");
+  /* 4º ano: segue as estratégias entre os degraus abertos (começa no 0, mas os dobros até 10 já podem vir cedo) */
+  const q4=T.novoAluno({idade:9});soma.filter(f=>f.fam<=1).forEach(f=>pôr(q4,f.id,{s:3,due:99}));
+  ok(T.proximoBloco(q4).some(f=>f.fam===2),"4º ano: dobros entram logo depois de +1 e +2");
+  /* teto do ano: 1º ano não passa de resultado 10 com tudo consolidando, só com o conteúdo do ano firme */
+  const t1=T.novoAluno({idade:6});soma.filter(f=>f.deg<=3).forEach(f=>pôr(t1,f.id,{s:3,due:99}));
+  igual(T.degrauAberto(t1,"soma"),3,"1º ano para no teto (até 10) com os fatos só consolidando");
+  ok(T.proximoBloco(t1).length===0,"no teto, sem fato novo além de 10");
+  soma.filter(f=>f.deg<=3).forEach(f=>pôr(t1,f.id,{s:4,due:99}));
+  igual(T.degrauAberto(t1,"soma"),4,"com o conteúdo do ano firme, passa do teto");
+  /* portão do 1º ano: subtração abre com as somas até 10 firmes */
+  ok(T.portoes(t1).sub.portaoAberto,"1º ano: subtração abre com as somas até 10 firmes");
+  /* revisão de degrau fechado fica em pausa (ex.: 9 + 9 vindo do nivelamento) */
+  const r1=T.novoAluno({idade:6});pôr(r1,"+:9:9",{s:3,due:0});pôr(r1,"+:1:1",{s:3,due:0});
+  const sr=T.iniciarSessao(r1,{dia:0,aparelho:"tablet",rnd:T.rng(1)});
+  ok(sr.fila.some(i=>i.id==="+:1:1")&&!sr.fila.some(i=>i.id==="+:9:9"),"1º ano: revisão de 9 + 9 fica em pausa, 1 + 1 vem");
+  /* nivelamento do 1º ano não marca fatos acima de 10 */
+  const n1=T.novoAluno({idade:6}),nv=T.nivelamento.inicio("soma",6);nv.lo=3;nv.resultados={0:"rapido",1:"rapido",2:"rapido",3:"rapido"};
+  const ap=T.nivelamento.aplicar(n1,nv,0,T.rng(2));
+  ok(ap.ids.length>0&&ap.ids.every(id=>T.porId(id).res<=10),"nivelamento do 1º ano só marca somas até 10 ("+ap.ids.length+" fatos)");
 }
 
 /* ---------- 4. teto da sessão e revisões vencidas ---------- */
