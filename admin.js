@@ -484,7 +484,7 @@ function bindCupons(user){
 function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
 var PCOM={pendente:"em carência",liberada:"liberada",paga:"paga",cancelada:"cancelada",estornada:"estornada"};
 function parceirosHtml(){
-  var form='<form id="parForm" class="form" novalidate><h2>Novo parceiro</h2>'+
+  var form='<form id="parceiroForm" class="form" novalidate><h2>Novo parceiro</h2>'+
     '<div class="two"><label class="field">E-mail da conta<input id="pEmail" type="email" autocomplete="off" placeholder="a conta já precisa existir"></label>'+
     '<label class="field">Nome<input id="pNome" maxlength="80" autocomplete="off"></label></div>'+
     '<div class="two"><label class="field">Comissão (%)<input id="pPct" type="number" min="1" max="100" step="0.01" inputmode="decimal" placeholder="vazio = padrão (20)"></label>'+
@@ -510,7 +510,7 @@ function parceirosHtml(){
   return '<div class="panel">'+form+'</div>'+(rows.length?table(["Parceiro","Código","Comissão","Clientes","Saldo","Situação",""],rows):'<p class="muted gap">Nenhum parceiro ainda.</p>')+det;
 }
 function bindParceiros(user){
-  var f=$("#parForm");if(!f)return;
+  var f=$("#parceiroForm");if(!f)return;
   function find(id){return PAR.filter(function(p){return p.id===id})[0]}
   f.onsubmit=async function(e){
     e.preventDefault();var msg=$("#pMsg");
