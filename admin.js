@@ -485,7 +485,7 @@ function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
 var PCOM={pendente:"em carência",liberada:"liberada",paga:"paga",cancelada:"cancelada",estornada:"estornada"};
 function parceirosHtml(){
   var form='<form id="parceiroForm" class="form" novalidate><h2>Novo parceiro</h2>'+
-    '<div class="two"><label class="field">E-mail da conta<input id="pEmail" type="email" autocomplete="off" placeholder="a conta já precisa existir"></label>'+
+    '<div class="two"><label class="field">E-mail da conta<input id="pEmail" type="email" autocomplete="off" placeholder="o parceiro não precisa ter conta"></label>'+
     '<label class="field">Nome<input id="pNome" maxlength="80" autocomplete="off"></label></div>'+
     '<div class="two"><label class="field">Comissão (%)<input id="pPct" type="number" min="1" max="100" step="0.01" inputmode="decimal" placeholder="vazio = padrão (20)"></label>'+
     '<label class="field">Carência (dias)<input id="pHold" type="number" min="0" max="90" inputmode="numeric" placeholder="vazio = padrão (7)"></label></div>'+
@@ -496,7 +496,7 @@ function parceirosHtml(){
       '<td>'+esc(String(p.pct).replace(".",","))+'%<div class="muted small-t">carência '+p.carencia_dias+' d</div></td>'+
       '<td>'+t.cadastros+' cadastros<div class="muted small-t">'+t.assinantes+' assinantes · '+t.em_teste+' em teste · '+t.cancelados+' cancelados</div></td>'+
       '<td>'+brl(t.liberada)+' liberada'+(Number(t.a_descontar)>0?' − '+brl(t.a_descontar)+' a descontar':'')+'<div class="muted small-t">'+brl(t.pendente)+' em carência · '+brl(t.paga)+' paga</div></td>'+
-      '<td>'+(p.ativo?'<span class="tag ok">ativo</span>':'<span class="tag">pausado</span>')+(p.termos_aceitos?'':'<div class="muted small-t">termos não aceitos</div>')+'</td>'+
+      '<td>'+(p.ativo?'<span class="tag ok">ativo</span>':'<span class="tag">pausado</span>')+(p.tem_conta?'':'<div class="muted small-t">ainda sem acesso</div>')+(p.tem_conta&&!p.termos_aceitos?'<div class="muted small-t">termos não aceitos</div>':'')+'</td>'+
       '<td><button type="button" class="link small-t" data-pdet="'+p.id+'">ver detalhe</button> · <button type="button" class="link small-t" data-ppct="'+p.id+'">mudar %</button> · '+
       '<button type="button" class="link small-t" data-ptog="'+p.id+'" data-on="'+(p.ativo?0:1)+'">'+(p.ativo?"pausar":"ativar")+'</button></td></tr>'});
   var det="";
@@ -520,8 +520,9 @@ function bindParceiros(user){
     if($("#pHold").value)p.hold_days=Number($("#pHold").value);
     $("#pSave").disabled=true;
     var r=await sb.rpc("admin_save_partner",{p:p});
-    if(r.error){$("#pSave").disabled=false;msg.textContent=FC.err(r.error);return}
-    FC.toast("Parceiro cadastrado. Código: "+r.data.codigo+".");load(user);
+    if(r.error){$("#pSave").disabled=false;var m=String(r.error.message||"");
+      msg.textContent=m.indexOf("ja_e_parceiro")>=0?"Já existe um parceiro com esse e-mail.":m.indexOf("email_invalido")>=0?"O e-mail não parece válido.":m.indexOf("nome_invalido")>=0?"Informe o nome do parceiro.":FC.err(r.error);return}
+    FC.toast("Parceiro cadastrado. Código: "+r.data.codigo+(r.data.tem_conta?".":". O link já vale; para ver o painel ele cria o acesso em /parceiro com este e-mail."));load(user);
   };
   $$("[data-plink]").forEach(function(b){b.onclick=function(){FC.copy(location.origin+"/?p="+encodeURIComponent(b.getAttribute("data-plink")),null)}});
   $$("[data-pdet]").forEach(function(b){b.onclick=async function(){

@@ -23,7 +23,15 @@ select public.admin_save_partner('{"email":"parceiro2@teste.local","name":"Outro
 select (:'sp2'::jsonb->>'codigo') as cod2, (:'sp2'::jsonb->>'id') as pid2 \gset
 select pg_temp.t('código do parceiro tem 6 caracteres', length(:'cod')=6);
 select pg_temp.t('padrões do /adm valem para parceiro novo', (select commission_pct=20 and hold_days=7 from partners where id=:'pid2'));
-select pg_temp.t('e-mail sem conta é recusado', pg_temp.err($$select public.admin_save_partner('{"email":"naoexiste@x.com","name":"Fulano"}')$$) like '%conta_nao_encontrada%');
+-- parceiro SEM conta (ex.: alguém do marketing): cadastra só e-mail e nome
+select public.admin_save_partner('{"email":"  Marketing@Teste.Local ","name":"Marta Marketing"}') as sm \gset
+select (:'sm'::jsonb->>'codigo') as codm, (:'sm'::jsonb->>'id') as pidm \gset
+select pg_temp.t('parceiro sem conta é cadastrado, com código e e-mail em minúsculas', (:'sm'::jsonb->>'tem_conta')='false' and length(:'codm')=6
+  and (select email='marketing@teste.local' and user_id is null from partners where id=:'pidm'));
+select pg_temp.t('e-mail repetido (mesmo com outra caixa) é recusado', pg_temp.err($$select public.admin_save_partner('{"email":"MARKETING@teste.local","name":"Outra Marta"}')$$) like '%ja_e_parceiro%');
+select pg_temp.t('e-mail inválido e nome curto são recusados', pg_temp.err($$select public.admin_save_partner('{"email":"semarroba","name":"Fulano"}')$$) like '%email_invalido%'
+  and pg_temp.err($$select public.admin_save_partner('{"email":"x@y.com","name":"F"}')$$) like '%nome_invalido%');
+select pg_temp.t('admin vê o parceiro sem conta marcado', (select bool_and(not tem_conta) from jsonb_to_recordset(public.admin_partners()) as x(id uuid, tem_conta boolean) where id=:'pidm'::uuid));
 select pg_temp.t('mesma conta não vira parceiro duas vezes', pg_temp.err($$select public.admin_save_partner('{"email":"parceiro@teste.local","name":"Paulo"}')$$) like '%ja_e_parceiro%');
 select public.admin_save_partner(jsonb_build_object('id', :'pid2', 'active', false, 'commission_pct', 20, 'hold_days', 7));
 
@@ -106,7 +114,7 @@ select pg_temp.pay('e11', 'PAYMENT_RECEIVED', 'p7', 'sub_a', 'cus_a', 24.90, 24.
 select pg_temp.t('parceiro inativo não gera comissão nova', not exists(select 1 from partner_commissions where payment_id='p7'));
 
 -- ---------- /adm e permissões ----------
-select pg_temp.t('admin lista parceiros com totais', (select jsonb_array_length(public.admin_partners())=2 and public.admin_partners()->0 ? 'totais'));
+select pg_temp.t('admin lista parceiros com totais', (select jsonb_array_length(public.admin_partners())=3 and public.admin_partners()->0 ? 'totais'));
 select pg_temp.t('admin vê o detalhe do parceiro', (select jsonb_array_length(public.admin_partner_detail(:'pid'::uuid)->'clientes')=1));
 select pg_temp.como('00000000-0000-0000-0000-0000000000b2');
 select pg_temp.t('quem não é parceiro não abre o painel', pg_temp.err($$select public.partner_dashboard()$$) like '%nao_e_parceiro%');
@@ -119,6 +127,23 @@ select pg_temp.t('tabelas e funções internas fechadas para o site', not has_ta
   and not has_function_privilege('authenticated', 'public._partner_event(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.billing_webhook(jsonb)', 'execute')
   and not has_function_privilege('anon', 'public.partner_dashboard()', 'execute') and has_function_privilege('authenticated', 'public.partner_dashboard()', 'execute')
   and has_function_privilege('service_role', 'public.billing_webhook(jsonb)', 'execute'));
+
+-- ---------- 1º acesso do parceiro sem conta ----------
+insert into auth.users(id, email, raw_user_meta_data, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c1', 'Marketing@Teste.Local', '{"name":"Marta Marketing"}', null);
+select pg_temp.como('00000000-0000-0000-0000-0000000000c1');
+select pg_temp.t('conta com e-mail NÃO confirmado não vira o parceiro', pg_temp.err($$select public.partner_dashboard()$$) like '%nao_e_parceiro%'
+  and (select user_id is null from partners where id=:'pidm'));
+update auth.users set email_confirmed_at = now() where id='00000000-0000-0000-0000-0000000000c1';
+select (public.partner_dashboard()->>'codigo'=:'codm') as primeiro_ok \gset
+select pg_temp.t('com o e-mail confirmado, o 1º acesso liga a conta ao parceiro', :'primeiro_ok'::boolean
+  and (select user_id='00000000-0000-0000-0000-0000000000c1' from partners where id=:'pidm'));
+select public.partner_accept_terms();
+select pg_temp.t('depois de aceitar, vê o painel', (select (d->'totais'->>'cadastros')::int=0 from (select public.partner_dashboard() d) x));
+-- o código do parceiro sem conta já valia antes do 1º acesso: cliente indicado por ele
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000d1', 'cli@teste.local', jsonb_build_object('name','Cli Ente','partner',:'codm'));
+select pg_temp.t('indicação pelo código vale mesmo antes de o parceiro ter conta', exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000d1' and partner_id=:'pidm'::uuid));
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000d2', 'MARKETING@teste.local', jsonb_build_object('name','Eu Mesmo','partner',:'codm'));
+select pg_temp.t('o e-mail do próprio parceiro (sem conta) também não conta', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000d2'));
 
 select case when ok then 'ok    ' else 'FALHOU' end||' | '||nome||case when detalhe<>'' and not ok then ' ['||detalhe||']' else '' end from res order by ok, nome;
 select 'TOTAL: '||count(*)||' verificações, '||count(*) filter (where not ok)||' falha(s)' from res;
