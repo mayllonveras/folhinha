@@ -1217,14 +1217,30 @@ async function detail(id,day){
      Sem as abas Mesa e Gaveta da criança: os pais veem todos os álbuns numa lista só, separados por onde estão só quando há mais de um lugar. */
   var gotBy={};
   themeIds.forEach(function(id){var seen={};gotBy[id]=awards.filter(function(a){if(a.kind!=="figurinha"||a.theme!==id||seen[a.slot])return false;seen[a.slot]=1;return true}).map(function(a){return{slot:a.slot,end:a.period_end}})});
+  /* Repetidas: cada linha de awards com kind figurinha é uma cópia; cópia além da primeira de uma figurinha é repetida (as que a criança troca já mudaram de dono). */
+  var dupBy={},dupTot=0;
+  (function(){
+    var c={};awards.forEach(function(a){if(a.kind==="figurinha"&&themeIds.indexOf(a.theme)>=0){var k=a.theme+"|"+a.slot;c[k]=(c[k]||0)+1}});
+    Object.keys(c).forEach(function(k){if(c[k]>1){var p=k.split("|");(dupBy[p[0]]=dupBy[p[0]]||[]).push({slot:Number(p[1]),spare:c[k]-1});dupTot+=c[k]-1}});
+    Object.keys(dupBy).forEach(function(t){dupBy[t].sort(function(a,b){return a.slot-b.slot})});
+  })();
+  function dupN(id){return (dupBy[id]||[]).reduce(function(n,x){return n+x.spare},0)}
   var fullIds=themeIds.filter(function(id){return gotBy[id].length>=FC.ALBUM_SIZE});
   var deskIds=(s.desk_themes&&s.desk_themes.length?s.desk_themes:themeIds.slice(0,2)).filter(function(id){return themeIds.indexOf(id)>=0&&fullIds.indexOf(id)<0});
   var drawerIds=themeIds.filter(function(id){return deskIds.indexOf(id)<0&&fullIds.indexOf(id)<0});
   var figs=themeIds.reduce(function(n,id){return n+gotBy[id].length},0),albFree=studentFree(s);
-  var AL={open:null};
+  var AL={open:null,dup:false};
   function cap(id){return '<button type="button" class="cover-card" data-aopen="'+id+'" aria-label="'+esc(FC.theme(id).name)+', '+gotBy[id].length+' de '+FC.ALBUM_SIZE+'">'+FC.themeCapa(id)+'<span class="cover-badge num">'+gotBy[id].length+' de '+FC.ALBUM_SIZE+'</span></button>'}
   function grid(list){return '<div class="cover-grid">'+list.map(cap).join("")+'</div>'}
   function albPaneHtml(){
+    if(AL.open&&AL.dup){   // as repetidas de um álbum, cada figurinha com o número de cópias a mais
+      var rid=AL.open,rn=dupN(rid);
+      return '<div class="pagehead"><button type="button" class="link crumb" data-aback>'+FC.icon("back")+'Todos os álbuns</button></div>'+
+        '<div class="album-head gap"><div class="album-mini">'+FC.themeCapa(rid)+'</div><div class="album-info"><h2>'+esc(FC.theme(rid).name)+'</h2>'+
+        '<div class="split"><span class="muted small-t">Repetidas neste álbum</span><b class="num">'+rn+'</b></div>'+
+        '<p class="muted small-t">São as cópias que '+esc(s.name)+' tem além da primeira de cada figurinha. Ele pode trocá-las com os amigos (plano VIP).</p></div></div>'+
+        '<div class="album gap">'+(dupBy[rid]||[]).map(function(x){return FC.stickerHtml(rid,x.slot,{noflip:true,badge:x.spare})}).join("")+'</div>';
+    }
     if(AL.open){
       var id=AL.open,th=FC.theme(id),got=gotBy[id];
       return '<div class="pagehead"><button type="button" class="link crumb" data-aback>'+FC.icon("back")+'Todos os álbuns</button></div>'+
@@ -1234,13 +1250,18 @@ async function detail(id,day){
         '<p class="muted small-t">'+esc(th.desc)+'</p></div></div>'+
         (got.length?'<p class="muted small-t gap">Aqui aparecem só as figurinhas que a criança já conquistou. Toque em uma figurinha para ver o verso.</p><div class="gap">'+FC.albumHtml(id,got,{adult:true,only:true})+'</div>':'<p class="muted small-t gap">A criança ainda não conquistou nenhuma figurinha deste álbum.</p>');
     }
+    var withDup=themeIds.filter(function(id){return dupN(id)>0});
+    var dupHtml='<div class="eyebrow gap">Figurinhas repetidas'+(dupTot?' ('+dupTot+')':'')+'</div>'+(withDup.length?
+      '<p class="muted small-t">Toque no álbum para ver quais figurinhas estão repetidas.</p><div class="cover-grid">'+withDup.map(function(id){var n=dupN(id);
+        return '<button type="button" class="cover-card" data-adup="'+id+'" aria-label="'+esc(FC.theme(id).name)+', '+n+(n>1?' repetidas':' repetida')+'">'+FC.themeCapa(id)+'<span class="cover-badge num">'+n+(n>1?' repetidas':' repetida')+'</span></button>'}).join("")+'</div>':
+      '<p class="muted small-t">'+esc(s.name)+' ainda não tem figurinhas repetidas. Elas aparecem aqui quando ele abre uma figurinha que já tinha.</p>');
     var grupos=[["Na mesa",deskIds],["Na gaveta",drawerIds],["Completos",fullIds]].filter(function(g){return g[1].length});
     var lista=grupos.length>1?grupos.map(function(g){return '<div class="eyebrow gap">'+g[0]+' ('+g[1].length+')</div>'+grid(g[1])}).join(""):grid(themeIds);
     return '<div class="split"><div class="eyebrow">Álbuns'+(themeIds.length>1?' ('+themeIds.length+')':'')+'</div>'+
       (albFree||viewAs?'':'<button type="button" class="link small-t" data-more="1">Escolher álbuns</button>')+'</div>'+
       '<p class="small-t alb-sum"><b>'+figs+'</b> figurinha'+(figs===1?'':'s')+' conquistada'+(figs===1?'':'s')+
-      (packsWaiting?' <span class="tag warn">'+packsWaiting+' figurinha'+(packsWaiting>1?'s':'')+' para abrir</span>':'')+'</p>'+
-      lista+(drawerIds.length?'<p class="muted small-t gap">A mesa tem os álbuns que a criança está colando agora; a gaveta guarda os outros. Ela mesma escolhe o que fica na mesa.</p>':'');
+      (dupTot?' · <b>'+dupTot+'</b> repetida'+(dupTot===1?'':'s'):'')+(packsWaiting?' <span class="tag warn">'+packsWaiting+' figurinha'+(packsWaiting>1?'s':'')+' para abrir</span>':'')+'</p>'+
+      lista+dupHtml+(drawerIds.length?'<p class="muted small-t gap">A mesa tem os álbuns que a criança está colando agora; a gaveta guarda os outros. Ela mesma escolhe o que fica na mesa.</p>':'');
   }
   var rewardPanel=doneNotice+'<div class="panel"><div id="albPane">'+albPaneHtml()+'</div></div>';
 
@@ -1497,8 +1518,9 @@ async function detail(id,day){
   function bindAlb(){
     var box=$("#albPane");if(!box)return;
     function redraw(){box.innerHTML=albPaneHtml();bindAlb()}
-    $$("[data-aopen]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-aopen");redraw();window.scrollTo(0,0)}});
-    $$("[data-aback]",box).forEach(function(b){b.onclick=function(){AL.open=null;redraw();window.scrollTo(0,0)}});
+    $$("[data-aopen]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-aopen");AL.dup=false;redraw();window.scrollTo(0,0)}});
+    $$("[data-adup]",box).forEach(function(b){b.onclick=function(){AL.open=b.getAttribute("data-adup");AL.dup=true;redraw();window.scrollTo(0,0)}});
+    $$("[data-aback]",box).forEach(function(b){b.onclick=function(){AL.open=null;AL.dup=false;redraw();window.scrollTo(0,0)}});
     bindMore(box);
   }
   function bindMore(root){$$("[data-more]",root).forEach(function(b){b.onclick=function(){
