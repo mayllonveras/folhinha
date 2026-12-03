@@ -1,3 +1,4 @@
+-- *** APLICADA EM PRODUÇÃO em 03/12/2026 (projeto folhinha-calculo), com autorização do professor. Só troca a função partner_dashboard; reaplicar é inofensivo. ***
 -- O painel do parceiro passa a MOSTRAR (só leitura) as vantagens que o professor definiu no /adm:
 --   vantagens.indicados: o cupom que o link dele aplica (código e texto, ex.: "20% de desconto") e os dias de teste VIP dos indicados;
 --   vantagens.parceiro: o privilégio dele como usuário (tipo, valor e se já foi concedido).
