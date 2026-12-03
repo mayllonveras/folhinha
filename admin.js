@@ -5,7 +5,7 @@
 var FC=window.FC,$=FC.$,$$=FC.$$,esc=FC.esc,sb=FC.sb;
 function catalogo(){return (FC.EX||[]).concat(FC.G1||[],FC.G2||[],FC.G3||[],FC.G4||[],FC.G5||[])}
 function porId(id){return catalogo().filter(function(e){return e.id===id})[0]}
-var DATA=null,ADMS=[],SET=null,SETERR=null,LEV=null,CUP=null,CUPEDIT=null,PAR=null,PARDET=null,TAB="alunos",FILTER="";
+var DATA=null,ADMS=[],SET=null,SETERR=null,LEV=null,CUP=null,CUPEDIT=null,PAR=null,PARDET=null,PAREDIT=null,TAB="alunos",FILTER="";
 
 function dt(s){if(!s)return "—";var d=new Date(s);return FC.pad(d.getDate())+"/"+FC.pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+FC.pad(d.getHours())+":"+FC.pad(d.getMinutes())}
 function dtDay(s){return s?dt(s).slice(0,10):"—"}
@@ -483,21 +483,39 @@ function bindCupons(user){
    (menos estornos a descontar) e guarda data e comprovante, que o parceiro vê no painel dele. */
 function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
 var PCOM={pendente:"em carência",liberada:"liberada",paga:"paga",cancelada:"cancelada",estornada:"estornada"};
+var PERK={nenhum:"Nenhum",vitalicio:"VIP vitalício",meses:"VIP por N meses",percentual:"Desconto em % na assinatura",valor:"Desconto em R$ na assinatura"};
+function perkText(p){
+  var k=p.privilegio,v=Number(p.privilegio_valor);
+  if(!k||k==="nenhum")return "nenhum";
+  return (k==="vitalicio"?"VIP vitalício":k==="meses"?"VIP "+v+" mês(es)":k==="percentual"?v+"% de desconto":brl(v)+" de desconto")+(p.privilegio_concedido?" (concedido)":p.tem_conta?"":" (no 1º acesso)");
+}
 function parceirosHtml(){
-  var form='<form id="parceiroForm" class="form" novalidate><h2>Novo parceiro</h2>'+
-    '<div class="two"><label class="field">E-mail da conta<input id="pEmail" type="email" autocomplete="off" placeholder="o parceiro não precisa ter conta"></label>'+
-    '<label class="field">Nome<input id="pNome" maxlength="80" autocomplete="off"></label></div>'+
-    '<div class="two"><label class="field">Comissão (%)<input id="pPct" type="number" min="1" max="100" step="0.01" inputmode="decimal" placeholder="vazio = padrão (20)"></label>'+
-    '<label class="field">Carência (dias)<input id="pHold" type="number" min="0" max="90" inputmode="numeric" placeholder="vazio = padrão (7)"></label></div>'+
-    '<p class="msg bad" id="pMsg" role="alert"></p><div class="actions"><button class="btn" type="submit" id="pSave">Cadastrar parceiro</button></div></form>';
+  var e=PAREDIT||{privilegio:"nenhum"},editing=!!PAREDIT;
+  function opt(v,l,cur){return '<option value="'+v+'"'+(cur===v?" selected":"")+'>'+esc(l)+'</option>'}
+  var cups=(CUP||[]).filter(function(c){return c.active});
+  var form='<form id="parceiroForm" class="form" novalidate><h2>'+(editing?"Editar parceiro "+esc(e.nome):"Novo parceiro")+'</h2>'+
+    '<div class="two"><label class="field">E-mail<input id="pEmail" type="email" autocomplete="off" value="'+esc(e.email||"")+'"'+(editing?" disabled":"")+' placeholder="o parceiro não precisa ter conta"></label>'+
+    '<label class="field">Nome<input id="pNome" maxlength="80" autocomplete="off" value="'+esc(e.nome||"")+'"></label></div>'+
+    '<div class="two"><label class="field">Comissão (%)<input id="pPct" type="number" min="1" max="100" step="0.01" inputmode="decimal" value="'+(editing?esc(e.pct):"")+'" placeholder="vazio = padrão (20)"></label>'+
+    '<label class="field">Carência (dias)<input id="pHold" type="number" min="0" max="90" inputmode="numeric" value="'+(editing?esc(e.carencia_dias):"")+'" placeholder="vazio = padrão (7)"></label></div>'+
+    '<fieldset class="adm-group"><legend>Privilégio do parceiro como usuário</legend>'+
+    '<div class="two"><label class="field">Tipo<select id="pPerk">'+Object.keys(PERK).map(function(k){return opt(k,PERK[k],e.privilegio)}).join("")+'</select></label>'+
+    '<label class="field" id="pPerkBox">Valor<input id="pPerkVal" type="number" min="0" step="0.01" inputmode="decimal" value="'+(e.privilegio&&e.privilegio!=="nenhum"&&e.privilegio!=="vitalicio"?esc(e.privilegio_valor):"")+'"><small id="pPerkHint"></small></label></div>'+
+    '<p class="small-t muted">Vale para a conta do parceiro e é concedido uma vez: se ele ainda não tem conta, no primeiro acesso. Mudar depois de concedido não altera a conta dele (para tirar um VIP, use a aba Contas).'+(editing&&e.privilegio_concedido?' <b>Este já foi concedido.</b>':'')+'</p></fieldset>'+
+    '<fieldset class="adm-group"><legend>Benefício dos clientes indicados</legend>'+
+    '<div class="two"><label class="field">Cupom aplicado pelo link<select id="pRefCup">'+opt("","Nenhum",e.cupom_indicados||"")+cups.map(function(c){return opt(c.code,c.code+" — "+c.text,e.cupom_indicados||"")}).join("")+'</select></label>'+
+    '<label class="field">Dias de teste VIP<input id="pRefDias" type="number" min="1" max="365" inputmode="numeric" value="'+(e.teste_dias_indicados||"")+'" placeholder="vazio = padrão (14)"></label></div>'+
+    '<p class="small-t muted">Vale para quem se cadastrar depois; quem já entrou mantém o que recebeu. As regras do cupom (prazo, limite de usos) continuam valendo. O cupom é criado na aba Cupons.</p></fieldset>'+
+    '<p class="msg bad" id="pMsg" role="alert"></p><div class="actions"><button class="btn" type="submit" id="pSave">'+(editing?"Salvar":"Cadastrar parceiro")+'</button>'+(editing?'<button class="btn ghost" type="button" id="pCancel">Cancelar</button>':'')+'</div></form>';
   var rows=PAR.map(function(p){
     var t=p.totais;
     return '<tr><td><b>'+esc(p.nome)+'</b><div class="muted small-t">'+esc(p.email)+'</div></td><td><b>'+esc(p.codigo)+'</b><div><button type="button" class="link small-t" data-plink="'+esc(p.codigo)+'">copiar link</button></div></td>'+
       '<td>'+esc(String(p.pct).replace(".",","))+'%<div class="muted small-t">carência '+p.carencia_dias+' d</div></td>'+
+      '<td>'+esc(perkText(p))+'<div class="muted small-t">indicados: '+(p.cupom_indicados?esc(p.cupom_indicados):"sem cupom")+(p.teste_dias_indicados?" · teste "+p.teste_dias_indicados+" d":"")+'</div></td>'+
       '<td>'+t.cadastros+' cadastros<div class="muted small-t">'+t.assinantes+' assinantes · '+t.em_teste+' em teste · '+t.cancelados+' cancelados</div></td>'+
       '<td>'+brl(t.liberada)+' liberada'+(Number(t.a_descontar)>0?' − '+brl(t.a_descontar)+' a descontar':'')+'<div class="muted small-t">'+brl(t.pendente)+' em carência · '+brl(t.paga)+' paga</div></td>'+
       '<td>'+(p.ativo?'<span class="tag ok">ativo</span>':'<span class="tag">pausado</span>')+(p.tem_conta?'':'<div class="muted small-t">ainda sem acesso</div>')+(p.tem_conta&&!p.termos_aceitos?'<div class="muted small-t">termos não aceitos</div>':'')+'</td>'+
-      '<td><button type="button" class="link small-t" data-pdet="'+p.id+'">ver detalhe</button> · <button type="button" class="link small-t" data-ppct="'+p.id+'">mudar %</button> · '+
+      '<td><button type="button" class="link small-t" data-pdet="'+p.id+'">ver detalhe</button> · <button type="button" class="link small-t" data-pedit="'+p.id+'">editar</button> · '+
       '<button type="button" class="link small-t" data-ptog="'+p.id+'" data-on="'+(p.ativo?0:1)+'">'+(p.ativo?"pausar":"ativar")+'</button></td></tr>'});
   var det="";
   if(PARDET){
@@ -507,41 +525,45 @@ function parceirosHtml(){
       '<h3>Comissões</h3>'+table(["Data","Líquido","%","Comissão","Situação"],PARDET.d.comissoes.map(function(c){return '<tr><td>'+esc(c.data)+'</td><td>'+brl(c.liquido)+(c.liquido_confirmado?"":" (estimado)")+'</td><td>'+esc(c.pct)+'%</td><td>'+brl(c.valor)+'</td><td>'+esc(PCOM[c.status]||c.status)+'</td></tr>'}))+
       '<h3>Acertos</h3>'+table(["Data","Valor","Comprovante","Observação"],PARDET.d.acertos.map(function(a){return '<tr><td>'+esc(a.data)+'</td><td>'+brl(a.valor)+'</td><td>'+esc(a.comprovante||"—")+'</td><td>'+esc(a.obs||"")+'</td></tr>'}))+'</div>';
   }
-  return '<div class="panel">'+form+'</div>'+(rows.length?table(["Parceiro","Código","Comissão","Clientes","Saldo","Situação",""],rows):'<p class="muted gap">Nenhum parceiro ainda.</p>')+det;
+  return '<div class="panel">'+form+'</div>'+(rows.length?table(["Parceiro","Código","Comissão","Benefícios","Clientes","Saldo","Situação",""],rows):'<p class="muted gap">Nenhum parceiro ainda.</p>')+det;
 }
 function bindParceiros(user){
   var f=$("#parceiroForm");if(!f)return;
   function find(id){return PAR.filter(function(p){return p.id===id})[0]}
+  function perkUi(){
+    var k=$("#pPerk").value;
+    $("#pPerkBox").hidden=k==="nenhum"||k==="vitalicio";
+    $("#pPerkHint").textContent=k==="meses"?"Quantos meses de VIP (1 a 120).":k==="percentual"?"De 1 a 100 (%), em toda cobrança.":k==="valor"?"Em reais, por cobrança.":"";
+  }
+  $("#pPerk").onchange=perkUi;perkUi();
+  var pc=$("#pCancel");if(pc)pc.onclick=function(){PAREDIT=null;show(user)};
   f.onsubmit=async function(e){
-    e.preventDefault();var msg=$("#pMsg");
-    var p={email:$("#pEmail").value.trim(),name:$("#pNome").value.trim()};
-    if(!p.email||p.name.length<2){msg.textContent="Informe o e-mail da conta e o nome.";return}
+    e.preventDefault();var msg=$("#pMsg"),k=$("#pPerk").value;
+    var p={name:$("#pNome").value.trim(),perk_kind:k,perk_value:(k==="nenhum"||k==="vitalicio")?0:Number($("#pPerkVal").value||0),
+      ref_coupon:$("#pRefCup").value||null,ref_trial_days:$("#pRefDias").value?Number($("#pRefDias").value):null};
+    if(PAREDIT)p.id=PAREDIT.id;else p.email=$("#pEmail").value.trim();
+    if((!PAREDIT&&!p.email)||p.name.length<2){msg.textContent="Informe o e-mail e o nome.";return}
+    if(k!=="nenhum"&&k!=="vitalicio"&&!(p.perk_value>0)){msg.textContent="Informe o valor do privilégio.";return}
     if($("#pPct").value)p.commission_pct=Number($("#pPct").value);
     if($("#pHold").value)p.hold_days=Number($("#pHold").value);
     $("#pSave").disabled=true;
     var r=await sb.rpc("admin_save_partner",{p:p});
     if(r.error){$("#pSave").disabled=false;var m=String(r.error.message||"");
-      msg.textContent=m.indexOf("ja_e_parceiro")>=0?"Já existe um parceiro com esse e-mail.":m.indexOf("email_invalido")>=0?"O e-mail não parece válido.":m.indexOf("nome_invalido")>=0?"Informe o nome do parceiro.":FC.err(r.error);return}
-    FC.toast("Parceiro cadastrado. Código: "+r.data.codigo+(r.data.tem_conta?".":". O link já vale; para ver o painel ele cria o acesso em /parceiro com este e-mail."));load(user);
+      msg.textContent=m.indexOf("ja_e_parceiro")>=0?"Já existe um parceiro com esse e-mail.":m.indexOf("email_invalido")>=0?"O e-mail não parece válido.":m.indexOf("nome_invalido")>=0?"Informe o nome do parceiro.":m.indexOf("partners_perk_value")>=0?"O valor do privilégio está fora do limite.":m.indexOf("foreign key")>=0?"Esse cupom não existe.":FC.err(r.error);return}
+    var edit=!!PAREDIT;PAREDIT=null;
+    FC.toast(edit?"Parceiro salvo.":"Parceiro cadastrado. Código: "+r.data.codigo+(r.data.tem_conta?".":". O link já vale; para ver o painel ele cria o acesso em /parceiro com este e-mail."));load(user);
   };
   $$("[data-plink]").forEach(function(b){b.onclick=function(){FC.copy(location.origin+"/?p="+encodeURIComponent(b.getAttribute("data-plink")),null)}});
+  $$("[data-pedit]").forEach(function(b){b.onclick=function(){PAREDIT=find(b.getAttribute("data-pedit"))||null;show(user);window.scrollTo(0,0)}});
   $$("[data-pdet]").forEach(function(b){b.onclick=async function(){
     var id=b.getAttribute("data-pdet");b.disabled=true;
     var r=await sb.rpc("admin_partner_detail",{p_id:id});
     if(r.error){b.disabled=false;return FC.toast(FC.err(r.error),true)}
     PARDET={id:id,d:r.data};show(user);
   }});
-  $$("[data-ppct]").forEach(function(b){b.onclick=async function(){
-    var p=find(b.getAttribute("data-ppct")),v=window.prompt("Nova comissão (%) de "+p.nome+". Vale só para pagamentos futuros.",p.pct);
-    if(v===null)return;var n=Number(String(v).replace(",","."));
-    if(!(n>0&&n<=100))return FC.toast("Informe um número de 1 a 100.",true);
-    var r=await sb.rpc("admin_save_partner",{p:{id:p.id,commission_pct:n,hold_days:p.carencia_dias}});
-    if(r.error)return FC.toast(FC.err(r.error),true);
-    FC.toast("Comissão mudada para "+n+"%.");load(user);
-  }});
   $$("[data-ptog]").forEach(function(b){b.onclick=async function(){
     var p=find(b.getAttribute("data-ptog")),on=b.getAttribute("data-on")==="1";b.disabled=true;
-    var r=await sb.rpc("admin_save_partner",{p:{id:p.id,commission_pct:p.pct,hold_days:p.carencia_dias,active:on}});
+    var r=await sb.rpc("admin_save_partner",{p:{id:p.id,active:on}});
     if(r.error){b.disabled=false;return FC.toast(FC.err(r.error),true)}
     FC.toast(on?"Parceiro ativado.":"Parceiro pausado: não recebe indicação nem comissão nova.");load(user);
   }});

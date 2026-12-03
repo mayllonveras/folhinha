@@ -10,7 +10,12 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
   /* Link de parceiro (?p=CÓDIGO): guarda o código, tira do endereço e o cadastro grava de qual parceiro a conta veio (adult.js, signUp). */
   var par=new URLSearchParams(location.search).get("p");
   if(par!==null){
-    par=par.trim().toUpperCase();if(/^[A-Z0-9]{4,20}$/.test(par))ls("fc_parceiro",par);
+    par=par.trim().toUpperCase();
+    if(/^[A-Z0-9]{4,20}$/.test(par)){
+      ls("fc_parceiro",par);
+      /* o parceiro pode ter um cupom que o link aplica; um link de cupom explícito tem preferência */
+      try{var pr=await FC.sb.rpc("partner_public",{p_code:par});if(pr.data&&pr.data.cupom&&!ls("fc_cupom"))ls("fc_cupom",pr.data.cupom)}catch(e){}
+    }
     try{var up=new URL(location.href);up.searchParams.delete("p");history.replaceState(null,"",up.pathname+up.search+up.hash)}catch(e){}
   }
   /* Link de cupom (?cupom=CÓDIGO, gerado no /adm): guarda o código, tira do endereço e a área dos pais aplica depois de entrar ou cadastrar. */

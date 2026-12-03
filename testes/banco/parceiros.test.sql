@@ -145,5 +145,49 @@ select pg_temp.t('indicação pelo código vale mesmo antes de o parceiro ter co
 insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000d2', 'MARKETING@teste.local', jsonb_build_object('name','Eu Mesmo','partner',:'codm'));
 select pg_temp.t('o e-mail do próprio parceiro (sem conta) também não conta', not exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000d2'));
 
+-- ---------- privilégio do parceiro e benefício dos indicados ----------
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_save_coupon('{"code":"AMIGO20","kind":"percentual","value":20}');
+select pg_temp.t('privilégio inválido é recusado', pg_temp.err($$select public.admin_save_partner('{"email":"v1@x.com","name":"Vitor","perk_kind":"meses","perk_value":0}')$$) like '%partners_perk_value%'
+  and pg_temp.err($$select public.admin_save_partner('{"email":"v2@x.com","name":"Vera","ref_coupon":"NAOEXISTE"}')$$) like '%violates foreign key%');
+-- parceiro SEM conta com VIP vitalício, cupom e 30 dias de teste para os indicados
+select public.admin_save_partner('{"email":"vip@teste.local","name":"Vera Vitalicia","perk_kind":"vitalicio","ref_coupon":"amigo20","ref_trial_days":30}') as sv \gset
+select (:'sv'::jsonb->>'codigo') as codv, (:'sv'::jsonb->>'id') as pidv \gset
+select pg_temp.t('sem conta: privilégio fica guardado, não concedido', (select perk_granted_at is null and perk_kind='vitalicio' and ref_coupon='AMIGO20' and ref_trial_days=30 from partners where id=:'pidv'));
+select pg_temp.t('link do parceiro informa o cupom (sem login)', (public.partner_public(lower(:'codv'))->>'cupom')='AMIGO20' and public.partner_public('ZZZZZZ') is null);
+select pg_temp.t('partner_public aberta ao site, sem tabelas abertas', has_function_privilege('anon', 'public.partner_public(text)', 'execute') and not has_table_privilege('anon', 'public.partners', 'select'));
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000e1', 'vip@teste.local', '{"name":"Vera Vitalicia"}');
+select pg_temp.t('conta criada depois ainda não ganhou nada (só liga no 1º acesso)', not exists(select 1 from entitlements where user_id='00000000-0000-0000-0000-0000000000e1' and source='concessao'));
+select pg_temp.como('00000000-0000-0000-0000-0000000000e1');
+select (public.partner_dashboard()->>'codigo'=:'codv') as e1_ok \gset
+select pg_temp.t('1º acesso liga a conta e concede o VIP vitalício', :'e1_ok'::boolean
+  and exists(select 1 from entitlements where user_id='00000000-0000-0000-0000-0000000000e1' and source='concessao' and ends_at is null and revoked_at is null));
+select public.partner_dashboard();
+select pg_temp.t('privilégio concedido uma vez só', (select count(*)=1 from entitlements where user_id='00000000-0000-0000-0000-0000000000e1' and source='concessao') and public._is_vip('00000000-0000-0000-0000-0000000000e1'));
+-- mudar o privilégio depois de concedido não mexe na conta
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_save_partner(jsonb_build_object('id', :'pidv', 'perk_kind', 'meses', 'perk_value', 3));
+select pg_temp.t('privilégio mudado depois de concedido não concede de novo', (select count(*)=1 from entitlements where user_id='00000000-0000-0000-0000-0000000000e1' and source='concessao'));
+-- indicado pelo link do parceiro: 30 dias de teste
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f1', 'ind@teste.local', jsonb_build_object('name','Indicado Um','partner',:'codv'));
+select pg_temp.t('indicado ganha 30 dias de teste e fica ligado ao parceiro', (select ends_at::date = (now() + interval '30 days')::date from entitlements where user_id='00000000-0000-0000-0000-0000000000f1' and source='teste')
+  and exists(select 1 from partner_referrals where user_id='00000000-0000-0000-0000-0000000000f1' and partner_id=:'pidv'::uuid));
+-- parceiro COM conta: concede na hora; desconto vira cupom de 1 uso reservado
+insert into auth.users(id, email, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000e2', 'desc@teste.local', '{"name":"Dora Desconto"}');
+select public.admin_save_partner('{"email":"desc@teste.local","name":"Dora Desconto","perk_kind":"percentual","perk_value":30}') as sd \gset
+select (:'sd'::jsonb->>'codigo') as codd, (:'sd'::jsonb->>'id') as pidd \gset
+select pg_temp.t('conta existente: desconto concedido já no cadastro (cupom de 1 uso, reservado)', (select perk_granted_at is not null from partners where id=:'pidd')
+  and (select status='reservado' from coupon_redemptions where user_id='00000000-0000-0000-0000-0000000000e2' and code='PARC-'||:'codd')
+  and (select max_uses=1 and kind='percentual' and value=30 from coupons where code='PARC-'||:'codd'));
+select pg_temp.t('assinatura do parceiro sai com 30% de desconto', (select (public.billing_quote('00000000-0000-0000-0000-0000000000e2', 'mensal')->>'first')::numeric = 17.43));
+select pg_temp.como('00000000-0000-0000-0000-0000000000b2');
+select pg_temp.t('outra pessoa não consegue usar o cupom do privilégio', (public.adult_redeem_coupon('PARC-'||:'codd')->>'why')='cupom_esgotado');
+-- privilégio definido depois, para parceiro que já tem conta
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_save_partner(jsonb_build_object('id', :'pid', 'perk_kind', 'meses', 'perk_value', 6));
+select pg_temp.t('privilégio definido depois, com conta já ligada, é concedido na hora', (select count(*)=1 from entitlements where user_id='00000000-0000-0000-0000-0000000000a1' and source='concessao' and ends_at > now() + interval '5 months'));
+select pg_temp.t('admin vê privilégio e benefícios na lista', (select bool_and(true) from jsonb_to_recordset(public.admin_partners()) as x(id uuid, privilegio text, privilegio_concedido boolean, cupom_indicados text, teste_dias_indicados int)
+  where id=:'pidv'::uuid and cupom_indicados='AMIGO20' and teste_dias_indicados=30 and privilegio_concedido));
+
 select case when ok then 'ok    ' else 'FALHOU' end||' | '||nome||case when detalhe<>'' and not ok then ' ['||detalhe||']' else '' end from res order by ok, nome;
 select 'TOTAL: '||count(*)||' verificações, '||count(*) filter (where not ok)||' falha(s)' from res;
