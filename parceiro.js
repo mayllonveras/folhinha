@@ -9,12 +9,13 @@ var FC=window.FC,$=FC.$,$$=FC.$$,esc=FC.esc,sb=FC.sb;
 var TERMOS=[
   "Eu indico a Folhinha VIP por conta própria, como pessoa independente. Não há vínculo de emprego, sociedade ou representação entre mim e a Folhinha VIP.",
   "Recebo comissão sobre cada pagamento confirmado de uma conta que se cadastrou pelo meu link, enquanto essa conta continuar pagando. A porcentagem e a carência estão escritas neste painel; mudanças valem só para pagamentos futuros e serão avisadas por e-mail.",
+  "A indicação é minha quando a pessoa cria a conta no mesmo aparelho e navegador em que abriu o meu link, em até 60 dias. Se antes de criar a conta ela abrir o link de outro parceiro, vale o último link aberto. Depois que a conta é criada, a indicação não muda mais. Quem já tinha conta antes de abrir o meu link não conta como indicação.",
   "A comissão é calculada sobre o valor líquido recebido (valor pago menos a taxa do meio de pagamento). Fica em carência até o fim do prazo de arrependimento e só então é liberada para pagamento.",
   "Se um pagamento for estornado ou houver chargeback, a comissão correspondente é cancelada. Se ela já tiver sido paga, o valor é descontado do próximo acerto.",
   "O pagamento é feito por Pix, em acerto registrado pela Folhinha VIP, com data e comprovante visíveis neste painel. Eu sou responsável pelos meus impostos sobre o que receber.",
   "Não vou me indicar nem criar contas falsas para ganhar comissão, não vou prometer ganhos ou resultados pedagógicos que a Folhinha VIP não prometa, nem enviar mensagens em massa não solicitadas (spam).",
   "Os dados dos clientes que este painel mostra (primeiro nome, data de cadastro, plano e situação) são confidenciais. Não vou divulgá-los nem tentar identificar as famílias ou as crianças.",
-  "A Folhinha VIP pode pausar ou encerrar a parceria, e eu também. Comissões já geradas e liberadas continuam a ser pagas, descontados eventuais estornos."
+  "A Folhinha VIP pode pausar ou encerrar a parceria, e eu também. Enquanto a parceria estiver pausada ou depois de encerrada, novos cadastros e novos pagamentos não geram comissão. Comissões já geradas e liberadas continuam a ser pagas, descontados eventuais estornos."
 ];
 
 function brl(v){return "R$ "+Number(v||0).toFixed(2).replace(".",",")}
