@@ -44,7 +44,18 @@ ok(/só entra em álbum que está na <b>mesa<\/b>/.test(src),"a tela explica que
 
 /* 4. painel dos pais mostra o álbum de destino do que o aluno recebeu */
 const adult=fs.readFileSync(path.join(root,"adult.js"),"utf8");
-ok(/nms\(x\.got,1\)/.test(adult),"painel dos pais mostra o destino do que o aluno recebeu");
+/* O painel desenha as figurinhas de cada lado (função side de loadTrades): o que chegou aparece como carta do álbum de destino, o que saiu como a de origem. */
+const mSide=/function side\(titulo,l,recv\)\{[\s\S]*?\n  \}/.exec(adult);
+ok(mSide,"painel dos pais: achou a função que desenha cada lado da troca");
+if(mSide){
+  const side=vm.runInNewContext("("+mSide[0]+")",{FC:{stickerHtml:(t,s)=>"["+t+"#"+s+"]"}});
+  const troca=[{theme:"pets",slot:30,to:"bandeiras"},{theme:"dinos",slot:4}];
+  const chegou=side("Chegou",troca,true),saiu=side("Saiu",troca,false);
+  ok(chegou.indexOf("[bandeiras#30]")>=0&&chegou.indexOf("[pets#30]")<0,"painel dos pais mostra o destino do que o aluno recebeu");
+  ok(chegou.indexOf("[dinos#4]")>=0,"painel dos pais: sem conversão, o que chegou fica no próprio álbum");
+  ok(saiu.indexOf("[pets#30]")>=0&&saiu.indexOf("[bandeiras#30]")<0,"painel dos pais mostra a carta de origem do que saiu");
+}
+ok(/side\(feita\?"Saiu":"Oferecia",x\.gave,false\)/.test(adult)&&/side\(feita\?"Chegou":"Queria",x\.got,true\)/.test(adult),"painel dos pais: o que o aluno recebe (x.got) é desenhado pelo destino, o que dá (x.gave) pela origem");
 
 /* 5. Migração: pontos essenciais */
 const mig=fs.readFileSync(path.join(root,"migracoes","2026-11-21-troca-por-numero.sql"),"utf8");

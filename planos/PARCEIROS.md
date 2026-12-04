@@ -21,6 +21,9 @@ Decisões do professor (02/12/2026) e desenho. Banco em `migracoes/2026-12-02-pa
 
 1. **Cadastro (/adm, aba Parceiros):** nome, e-mail de acesso, % de comissão (padrão em `app_settings`, editável por parceiro), carência, ativo ou não. O parceiro ganha um código e o link `https://SITE/?p=CODIGO`.
 2. **Atribuição:** quem abre o link tem o código guardado no aparelho (mesmo mecanismo do `fc_cupom`). Ao criar a conta, o banco grava `partner_id` na conta, uma única vez e para sempre (não muda depois). Auto-indicação (e-mail do parceiro) é bloqueada.
+   - **Último clique, 60 dias (04/12/2026):** vale o último link de parceiro aberto antes do cadastro, por 60 dias (`FC.indica` em `core.js`, teste em `testes/indicacao.test.js`). Clique vencido some do aparelho.
+   - **O cupom acompanha o parceiro:** abrir o link de outro parceiro tira o cupom que o anterior trouxe. Cupom de link explícito (`?cupom=`) tem preferência e fica.
+   - **Conta que já existe não é atribuída** ao abrir um link de parceiro, e a indicação se perde se o cadastro for feito em outro aparelho ou navegador. Um campo “código de quem indicou” no cadastro fica para avaliar depois, com dados.
 3. **Comissão:** cada pagamento confirmado (`payments`) de cliente indicado gera uma linha em `partner_commissions` com valor líquido, % congelado na hora, valor da comissão e status.
    - `pendente`: dentro dos 7 dias de arrependimento (o mesmo prazo da indicação).
    - `liberada`: passou o prazo, pode ser paga.

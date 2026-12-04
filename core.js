@@ -135,7 +135,7 @@ FC.fmtCode=function(c){
 FC.pauseCredit=function(o,now){return o.pauseAt?Math.max(0,now-o.pauseAt):0};
 FC.elapsedMs=function(o,now){return Math.max(0,now-o.t0-(o.pauseMs||0)-FC.pauseCredit(o,now))};
 /* Versão do app: igual ao nome do cache em sw.js (um teste confere). Vai junto com os eventos de uso. */
-FC.VERSAO="folhinha-v131";
+FC.VERSAO="folhinha-v132";
 FC.normCode=function(c){return String(c==null?"":c).replace(/[^A-Za-z0-9]/g,"").toLowerCase()};
 
 FC.copy=function(text,input,what){
@@ -491,6 +491,41 @@ FC.bindTabs=function(scope,onChange,pathFor){
   }
   FC.$$("[data-tab]",root).forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-tab");go(id);if(pathFor)FC.nav.at(pathFor(id))}});
   FC.gotoTab=go;
+};
+
+/* ---------- link de parceiro (?p=CÓDIGO) ----------
+   Vale o ÚLTIMO link aberto antes do cadastro, por FC.indica.DIAS dias. No aparelho ficam: fc_parceiro (código), fc_parceiro_em (quando clicou)
+   e fc_cupom_parceiro (o cupom que um link de parceiro trouxe, para saber se o fc_cupom guardado veio de parceiro ou de um link ?cupom=).
+   O cupom acompanha o parceiro: um link novo tira o cupom do parceiro anterior. Cupom de link explícito (?cupom=) tem preferência e fica.
+   st é o localStorage (ou algo com getItem/setItem/removeItem); todas devolvem sem erro se ele estiver bloqueado. */
+FC.indica={DIAS:60,
+  _g:function(st,k){try{return st.getItem(k)||""}catch(e){return ""}},
+  _s:function(st,k,v){try{if(v==null)st.removeItem(k);else st.setItem(k,String(v))}catch(e){}},
+  /* tira o cupom guardado se ele veio de um link de parceiro */
+  _semCupomDeParceiro:function(st){
+    var I=FC.indica,dp=I._g(st,"fc_cupom_parceiro");
+    if(dp&&I._g(st,"fc_cupom")===dp)I._s(st,"fc_cupom",null);
+    I._s(st,"fc_cupom_parceiro",null);
+  },
+  /* abriu um link de parceiro: guarda o código e a hora. Devolve true se o cupom desse parceiro pode ser aplicado (não há cupom de link explícito). */
+  clique:function(st,cod,agora){
+    var I=FC.indica;
+    I._s(st,"fc_parceiro",cod);I._s(st,"fc_parceiro_em",agora);
+    I._semCupomDeParceiro(st);
+    return !I._g(st,"fc_cupom");
+  },
+  cupomDoParceiro:function(st,cupom){var I=FC.indica;I._s(st,"fc_cupom",cupom);I._s(st,"fc_cupom_parceiro",cupom)},
+  cupomDeLink:function(st,cupom){var I=FC.indica;I._s(st,"fc_cupom",cupom);I._s(st,"fc_cupom_parceiro",null)},
+  esquece:function(st){var I=FC.indica;I._s(st,"fc_parceiro",null);I._s(st,"fc_parceiro_em",null)},
+  /* código do parceiro que vale agora ("" se não há ou se o clique venceu; vencido, some junto o cupom que ele trouxe) */
+  pendente:function(st,agora){
+    var I=FC.indica,c=I._g(st,"fc_parceiro");
+    if(!/^[A-Z0-9]{4,20}$/.test(c)){if(c)I.esquece(st);return ""}
+    var em=Number(I._g(st,"fc_parceiro_em"));
+    if(!(em>0)||em>agora){I._s(st,"fc_parceiro_em",agora);return c}   // clique de antes de existir a validade (ou relógio mexido): o prazo conta a partir de agora
+    if(agora-em>I.DIAS*864e5){I.esquece(st);I._semCupomDeParceiro(st);return ""}
+    return c;
+  }
 };
 
 /* ---------- instalação como app (PWA) ---------- */
