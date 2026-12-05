@@ -391,12 +391,10 @@ FC.overlay=function(html,opts){
   var btn=ov.querySelector("#ovClose");btn.onclick=close;btn.focus();
   return{close:close,el:ov};
 };
-/* Próximo marco de sequência: 3, 7, 14 e depois a cada 30 dias. Precisa bater com public._next_marco no banco. */
+/* Próximo marco de sequência: a cada 5 dias, 5 figurinhas; a cada 30 dias (mês), 10. Precisa bater com public._next_marco no banco. */
 FC.nextMarco=function(st){
-  if(st<3)return{at:3,packs:2};
-  if(st<7)return{at:7,packs:3};
-  if(st<14)return{at:14,packs:5};
-  return{at:(Math.floor(st/30)+1)*30,packs:5};
+  var at=(Math.floor(st/5)+1)*5;
+  return{at:at,packs:at%30===0?10:5};
 };
 /* Tipo do dia para um aluno: "study" (dia de estudo: cota e sequência), "free" (dia livre: joga se quiser, sem perder a sequência) ou "rest". */
 FC.dayKind=function(s,day){
@@ -436,7 +434,7 @@ FC.stampSet=function(need,got,popFrom){
 FC.streakHtml=function(i,o){
   o=o||{};
   var st=i.streak||0,best=i.best_streak||0,nx=i.next_marco||FC.nextMarco(st);
-  var base=nx.at<=3?0:nx.at<=7?3:nx.at<=14?7:nx.at<=30?14:nx.at-30;
+  var base=nx.at-5;
   var pct=Math.max(0,Math.min(100,(st-base)/(nx.at-base)*100)),left=nx.at-st,span=nx.at-base,dots="";
   if(span<=14){var dn=Math.max(0,Math.min(span,st-base));for(var d=0;d<span;d++)dots+='<i class="'+(d<dn?"on":"")+(d===span-1?" goal":"")+'"></i>'}
   else dots='<div class="fill" style="width:'+pct.toFixed(1)+'%"></div>';

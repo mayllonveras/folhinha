@@ -1010,7 +1010,7 @@ function rulesBox(){
     '<li>As contas que ele erra voltam nas próximas folhas, até 4 por folha, e continuam voltando no nível seguinte até ele acertar 2 vezes seguidas.</li>'+
     '<li>Cada <b>carimbo</b> vale <b>1 figurinha</b>.</li>'+
     '<li>Fechar <b>todas as folhas do dia</b>, com ou sem carimbo, vale mais <b>1 figurinha</b> (perseverança). A cota precisa fechar no mesmo dia.</li>'+
-    '<li>Dias de estudo seguidos com a cota fechada dão figurinhas extras aos <b>3, 7 e 14 dias</b> (2, 3 e 5 figurinhas) e depois <b>a cada 30 dias</b> (5 figurinhas). Faltar a um dia de estudo zera a sequência.</li></ul></div>';
+    '<li>Dias de estudo seguidos com a cota fechada dão figurinhas extras <b>a cada 5 dias</b> (5 figurinhas) e <b>a cada mês completo, 30 dias</b> (10 figurinhas). Faltar a um dia de estudo zera a sequência.</li></ul></div>';
 }
 /* Resumo dos álbuns liberados na tela do programa (a escolha fica na tela "Ver álbuns", para não poluir o formulário). */
 function themeSummary(){
