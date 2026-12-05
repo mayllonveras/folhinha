@@ -1505,3 +1505,71 @@ details.adv{border:2px dashed var(--line);background:none}
 .trade-arrow{display:grid;place-items:center;color:var(--muted,#667)}
 .trade-arrow .i{width:22px;height:22px}
 @media (max-width:560px){.trade-sides{grid-template-columns:1fr}.trade-arrow{transform:rotate(90deg)}}
+
+/* ---------- visual sóbrio das telas de adultos de negócio (/adm e /parceiro) ----------
+   Ligado por body.sobrio (admin.js e parceiro.js). Fonte do sistema, tons de cinza e azul-petróleo, cantos pequenos,
+   botões chapados, abas sublinhadas e tabelas densas. O app dos pais e dos alunos não muda. */
+body.sobrio{
+  --bg:#F5F6F8; --surface:#FFFFFF; --soft:#EEF0F3; --line:#D5DAE1; --ink:#1F2933; --muted:#616E7C;
+  --primary:#1F4E79; --primary-hover:#173B5C; --on-primary:#FFFFFF; --primary-edge:#173B5C;
+  --block:#1F4E79; --ok:#17603E; --ok-fill:#2F8F63; --danger:#A32A2A; --danger-fill:#C24242; --reward-text:#7A5200;
+  --r-sm:6px; --r-md:8px; --r-lg:10px;
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-display:var(--font-ui); --font-num:var(--font-ui);
+  font-size:15px;
+}
+:root[data-theme=dark] body.sobrio{
+  --bg:#12171E; --surface:#1A212B; --soft:#232B37; --line:#303A48; --ink:#E6EAF0; --muted:#9AA6B5;
+  --primary:#6FA3D8; --primary-hover:#8DB8E4; --on-primary:#10151C; --primary-edge:#6FA3D8;
+  --block:#2C5F91; --ok:#5CC596; --ok-fill:#5CC596; --danger:#E08585; --danger-fill:#E08585; --reward-text:#E8C16A;
+}
+body.sobrio h1,body.sobrio h2,body.sobrio h3{font-weight:600;letter-spacing:0}
+body.sobrio h1{font-size:1.35rem} body.sobrio h2{font-size:1.1rem} body.sobrio h3{font-size:.98rem}
+body.sobrio .wrap{gap:16px}
+/* cabeçalho: marca em texto, sem o ícone colorido */
+body.sobrio .appbar{padding-bottom:12px;border-bottom:1px solid var(--line)}
+body.sobrio .appbar>img{display:none}
+body.sobrio .appbar b{font-size:1rem;font-weight:600;font-family:var(--font-ui)}
+body.sobrio .vipw{color:inherit;font-weight:700}
+body.sobrio .appbar small{text-transform:uppercase;letter-spacing:.06em;font-size:.7rem}
+/* cartões: contorno fino em vez de bloco colorido */
+body.sobrio .panel,body.sobrio .adm-stat,body.sobrio .adm-group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:none}
+body.sobrio .adm-stat b{font-family:var(--font-ui);font-weight:600;font-size:1.45rem;letter-spacing:0}
+body.sobrio .adm-stat span{font-size:.8rem}
+/* botões chapados */
+body.sobrio .btn{border-radius:6px;box-shadow:none;padding:9px 16px;font-weight:500}
+body.sobrio .btn:active{transform:none}
+body.sobrio .btn:hover{filter:none;background:var(--primary-hover);color:var(--on-primary)}
+body.sobrio .btn.small{padding:6px 12px;border-radius:6px}
+body.sobrio .btn.ghost,body.sobrio .btn.soft,body.sobrio .btn.danger{background:transparent;color:var(--ink);border:1px solid var(--line)}
+body.sobrio .btn.ghost:hover,body.sobrio .btn.soft:hover,body.sobrio .btn.danger:hover{background:var(--soft);color:var(--ink)}
+body.sobrio .btn.danger{color:var(--danger);border-color:var(--danger)}
+body.sobrio .btn.reward{background:var(--primary);color:var(--on-primary);box-shadow:none}
+/* abas sublinhadas */
+body.sobrio .tabs{background:transparent;border-radius:0;border-bottom:1px solid var(--line);padding:0;gap:0;margin-bottom:16px}
+body.sobrio .tab{flex:0 0 auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);padding:10px 16px;font-family:var(--font-ui);font-weight:500;margin-bottom:-1px}
+body.sobrio .tab:hover{color:var(--ink)}
+body.sobrio .tab.on{background:transparent;color:var(--primary);border-bottom-color:var(--primary)}
+/* campos */
+body.sobrio .form input:not([type=checkbox]):not([type=radio]),body.sobrio .form select,body.sobrio .field input:not([type=checkbox]):not([type=radio]),
+body.sobrio .field select,body.sobrio .field textarea,body.sobrio .adm-in input,body.sobrio .adm-lv,body.sobrio .adm-dump,
+body.sobrio .adm-table input,body.sobrio .adm-table select,body.sobrio .linkrow input,body.sobrio #pLink{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+body.sobrio .form input:focus,body.sobrio .form select:focus,body.sobrio .field input:focus,body.sobrio .field select:focus,body.sobrio .adm-in input:focus,
+body.sobrio .adm-lv:focus,body.sobrio .adm-table input:focus,body.sobrio .adm-table select:focus,body.sobrio #pLink:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 25%,transparent)}
+body.sobrio .field{font-weight:500;font-size:.85rem}
+/* tabelas densas, com cabeçalho discreto e linhas alternadas */
+body.sobrio .adm-wrap{border:1px solid var(--line);border-radius:var(--r-md)}
+body.sobrio .adm-table{font-size:.85rem}
+body.sobrio .adm-table th{background:var(--soft);color:var(--muted);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;padding:8px 12px}
+body.sobrio .adm-table td{padding:8px 12px;border-bottom:1px solid var(--line)}
+body.sobrio .adm-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+body.sobrio .adm-table tbody tr:hover td{background:var(--soft)}
+body.sobrio .adm-table tbody tr:last-child td{border-bottom:0}
+/* etiquetas de situação: retangulares e discretas */
+body.sobrio .tag{border-radius:4px;padding:2px 8px;font-size:.72rem;font-weight:600;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+body.sobrio .tag.ok{background:color-mix(in srgb,var(--ok-fill) 14%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok-fill) 35%,transparent)}
+body.sobrio .tag.bad{background:color-mix(in srgb,var(--danger-fill) 12%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger-fill) 35%,transparent)}
+body.sobrio .tag.warn{background:color-mix(in srgb,#C9A227 16%,transparent);color:var(--reward-text);border-color:color-mix(in srgb,#C9A227 40%,transparent)}
+body.sobrio .theme-btn{border-radius:6px;background:transparent;border:1px solid var(--line)}
+body.sobrio .adm-stat::before{display:none}
+body.sobrio .adm-stat{padding-left:16px}

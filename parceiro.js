@@ -36,7 +36,7 @@ function table(head,rows){
 }
 
 FC.partnerApp=async function(){
-  document.title="Parceiros · Folhinha VIP";
+  document.title="Parceiros · Folhinha VIP";document.body.classList.add("sobrio");
   var m=document.createElement("meta");m.name="robots";m.content="noindex,nofollow";document.head.appendChild(m);
   var r=await sb.auth.getSession();
   if(!r.data.session)return login();

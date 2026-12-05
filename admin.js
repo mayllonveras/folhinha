@@ -27,7 +27,7 @@ FC.adminApp=async function(){
   FC.nav.handler=admRoute;
   admRoute(FC.nav.path());
   if(FC.nav.path()!=="/")FC.nav.seed("/");
-  document.title="Administração · Folhinha VIP";
+  document.title="Administração · Folhinha VIP";document.body.classList.add("sobrio");
   var m=document.createElement("meta");m.name="robots";m.content="noindex,nofollow";document.head.appendChild(m);
   var r=await sb.auth.getSession();
   if(!r.data.session)return login();
