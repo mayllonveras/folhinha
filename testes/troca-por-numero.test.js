@@ -13,7 +13,7 @@ const FC=global.FC;let falhas=0;const ok=(c,m)=>{if(!c){falhas++;console.log("  
 const src=fs.readFileSync(path.join(root,"student.js"),"utf8");
 const blk=src.slice(src.indexOf("var TR_VAL="),src.indexOf("async function trLoad("));
 const ctx={FC,esc:FC.esc,stk:function(t,s){return "["+t+"#"+s+"]"}};
-vm.createContext(ctx);vm.runInContext(blk+";this.api={valOf,dstOf,sumVal,setHtml,pairHtml,namesOf,convNote}",ctx);
+vm.createContext(ctx);vm.runInContext(blk+";this.api={valOf,dstOf,sumVal,setHtml,pairHtml,namesOf,convPair}",ctx);
 const A=ctx.api;
 
 /* 1. valor = raridade da carta que CHEGA (álbum de destino) */
@@ -27,11 +27,13 @@ ok(A.dstOf({theme:"pets",slot:1})==="pets"&&A.dstOf({theme:"pets",slot:1,to:"esp
 
 /* 2. o que se recebe aparece no álbum de destino; o que se dá, no de origem */
 const recv=A.setHtml([{theme:"pets",slot:30,to:"bandeiras"}],"Você recebe",true);
-ok(recv.indexOf("[bandeiras#30]")>=0&&recv.indexOf("[pets#30]")<0,"recebida aparece como carta do álbum de destino");
+ok(recv.indexOf("[bandeiras#30]")>=0&&/tr-to">\[bandeiras#30\]/.test(recv),"recebida aparece como a carta do álbum de destino (a que ela vira)");
+ok(/tr-from">\[pets#30\]/.test(recv)&&recv.indexOf("→")>=0,"recebida mostra também a carta de origem, com seta para a de destino");
+ok(/Vira nº 31/.test(recv)&&recv.indexOf("no seu álbum")>=0,"diz em palavras: Vira nº 31 no seu álbum <destino>");
 const give=A.setHtml([{theme:"pets",slot:30,to:"bandeiras"}],"Você dá",false);
-ok(give.indexOf("[pets#30]")>=0&&give.indexOf("[bandeiras#30]")<0,"dada aparece como a carta de origem");
-ok(/nº 31: .*→/.test(recv),"mostra a nota de conversão (nº 31: Gatinhos → Bandeiras)");
-ok(A.convNote([{theme:"pets",slot:3}])==="","sem conversão: sem nota");
+ok(/tr-from">\[pets#30\]/.test(give)&&/tr-to">\[bandeiras#30\]/.test(give),"dada mostra a carta de origem e a que ela vira no álbum do amigo");
+const semConv=A.setHtml([{theme:"pets",slot:3}],"Você dá",false);
+ok(semConv.indexOf("tr-cp")<0&&semConv.indexOf("[pets#3]")>=0,"sem conversão: só a carta, sem seta");
 ok(A.namesOf([{theme:"pets",slot:30,to:"bandeiras"}],true)===FC.stickerInfo("bandeiras",30).name,"nomes do que se recebe usam o destino");
 ok(A.namesOf([{theme:"pets",slot:30,to:"bandeiras"}])===FC.stickerInfo("pets",30).name,"nomes do que se dá usam a origem");
 
