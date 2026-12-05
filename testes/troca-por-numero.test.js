@@ -50,12 +50,12 @@ const adult=fs.readFileSync(path.join(root,"adult.js"),"utf8");
 const mSide=/function side\(titulo,l,recv\)\{[\s\S]*?\n  \}/.exec(adult);
 ok(mSide,"painel dos pais: achou a função que desenha cada lado da troca");
 if(mSide){
-  const side=vm.runInNewContext("("+mSide[0]+")",{FC:{stickerHtml:(t,s)=>"["+t+"#"+s+"]"}});
+  const side=vm.runInNewContext("("+mSide[0]+")",{FC:{stickerHtml:(t,s)=>"["+t+"#"+s+"]",theme:id=>FC.theme(id)},esc:FC.esc});
   const troca=[{theme:"pets",slot:30,to:"bandeiras"},{theme:"dinos",slot:4}];
   const chegou=side("Chegou",troca,true),saiu=side("Saiu",troca,false);
-  ok(chegou.indexOf("[bandeiras#30]")>=0&&chegou.indexOf("[pets#30]")<0,"painel dos pais mostra o destino do que o aluno recebeu");
-  ok(chegou.indexOf("[dinos#4]")>=0,"painel dos pais: sem conversão, o que chegou fica no próprio álbum");
-  ok(saiu.indexOf("[pets#30]")>=0&&saiu.indexOf("[bandeiras#30]")<0,"painel dos pais mostra a carta de origem do que saiu");
+  ok(/tr-to">\[bandeiras#30\]/.test(chegou)&&/tr-from">\[pets#30\]/.test(chegou)&&/Vira nº 31/.test(chegou),"painel dos pais mostra origem → destino do que o aluno recebeu");
+  ok(chegou.indexOf("[dinos#4]")>=0&&chegou.split("tr-cp\"").length===2,"painel dos pais: sem conversão, a carta fica no próprio álbum, sem seta");
+  ok(/tr-from">\[pets#30\]/.test(saiu)&&/tr-to">\[bandeiras#30\]/.test(saiu),"painel dos pais mostra também a conversão do que saiu");
 }
 ok(/side\(feita\?"Saiu":"Oferecia",x\.gave,false\)/.test(adult)&&/side\(feita\?"Chegou":"Queria",x\.got,true\)/.test(adult),"painel dos pais: o que o aluno recebe (x.got) é desenhado pelo destino, o que dá (x.gave) pela origem");
 
