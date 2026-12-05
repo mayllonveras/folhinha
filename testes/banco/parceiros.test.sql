@@ -197,5 +197,24 @@ select pg_temp.como('00000000-0000-0000-0000-0000000000a2');
 select pg_temp.t('parceiro sem cupom mostra o teste padrão de 14 dias', (select d->'vantagens'->'indicados'->>'cupom' is null and (d->'vantagens'->'indicados'->>'teste_dias')::int=14 from (select public.partner_dashboard() d) x));
 select pg_temp.t('o parceiro não consegue mudar as vantagens', pg_temp.err($$select public.admin_save_partner('{"id":"00000000-0000-0000-0000-000000000000","perk_kind":"vitalicio"}')$$) like '%sem_permissao%');
 
+-- ---------- is_partner(): atalho na área dos pais (só leitura, não liga a conta) ----------
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select public.admin_save_partner('{"email":"futuro@teste.local","name":"Futuro Parceiro"}') as sf \gset
+select (:'sf'::jsonb->>'id') as pidf \gset
+insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000f7', 'futuro@teste.local', now(), '{}'),
+  ('00000000-0000-0000-0000-0000000000f8', 'futuro@teste.local.x', now(), '{}');
+select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.t('is_partner: parceiro já ligado', public.is_partner());
+select pg_temp.como('00000000-0000-0000-0000-0000000000ad');
+select pg_temp.t('is_partner: conta comum (admin) não é parceiro', not public.is_partner());
+select pg_temp.como('00000000-0000-0000-0000-0000000000f8');
+select pg_temp.t('is_partner: e-mail diferente do cadastrado não é parceiro', not public.is_partner());
+select pg_temp.como('00000000-0000-0000-0000-0000000000f7');
+select pg_temp.t('is_partner: e-mail confirmado cadastrado no /adm, ainda sem acesso, é parceiro', public.is_partner());
+select pg_temp.t('is_partner não liga a conta nem concede nada', (select user_id is null and perk_granted_at is null from partners where id=:'pidf'::uuid));
+select pg_temp.como(null);
+select pg_temp.t('is_partner: sem login é falso', not coalesce(public.is_partner(), false));
+
 select case when ok then 'ok    ' else 'FALHOU' end||' | '||nome||case when detalhe<>'' and not ok then ' ['||detalhe||']' else '' end from res order by ok, nome;
 select 'TOTAL: '||count(*)||' verificações, '||count(*) filter (where not ok)||' falha(s)' from res;

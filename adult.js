@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 var FC=window.FC,$=FC.$,$$=FC.$$,esc=FC.esc,sb=FC.sb;
-var U={user:null,profile:null,admin:false};
+var U={user:null,profile:null,admin:false,partner:false};
 var PUB=null;   /* parâmetros do avanço (leitura): regras, virada do ano, teto padrão */
 async function ensurePub(){if(PUB)return;try{var r=await sb.rpc("app_public");if(!r.error&&r.data)PUB=r.data}catch(e){}}
 /* Etiqueta do ano: o que o aluno cursa e de que ano é o conteúdo que ele estuda. */
@@ -27,6 +27,17 @@ async function loadAdmin(){
   var has=!!$("#admBtn"),who=$(".appbar .who");
   if(U.admin&&!has&&who)who.insertBefore(adminLink(),$("#profileBtn")||null);
   if(!U.admin&&has)$("#admBtn").remove();
+}
+/* Conta de parceiro de venda: mostra o atalho para /parceiro no cabeçalho. is_partner só lê (não liga a conta nem concede nada); sem a migração, dá erro e o atalho não aparece. */
+async function loadPartner(){
+  try{var r=await sb.rpc("is_partner");U.partner=!r.error&&r.data===true}catch(e){U.partner=false}
+  var has=!!$("#parBtn"),who=$(".appbar .who");
+  if(U.partner&&!has&&who)who.insertBefore(partnerLink(),$("#admBtn")||$("#profileBtn")||null);
+  if(!U.partner&&has)$("#parBtn").remove();
+}
+function partnerLink(){
+  var a=document.createElement("a");a.id="parBtn";a.className="iconbtn";a.href="/parceiro";a.title="Área do parceiro";a.setAttribute("aria-label","Área do parceiro");
+  a.innerHTML=FC.icon("chart");return a;
 }
 function adminLink(){
   var a=document.createElement("a");a.id="admBtn";a.className="iconbtn";a.href="/adm";a.title="Área administrativa";a.setAttribute("aria-label","Área administrativa");
@@ -702,7 +713,7 @@ function bloqueioEmail(){
 function topbar(extra){
   var name=U.profile?esc(U.profile.name||"")+(U.profile.role==="professor"?" · professor(a)":" · responsável"):"";
   return '<header class="appbar"><img src="icons/icon-192.png" alt=""><div class="grow"><b>Folhinha <span class="vipw">VIP</span></b><small>'+(extra||"Painel para pais e professores")+'</small></div>'+
-    (U.user?'<div class="who"><span class="who-name">'+name+'</span>'+(U.admin?'<a class="iconbtn" id="admBtn" href="/adm" title="Área administrativa" aria-label="Área administrativa">'+FC.icon("shield")+'</a>':'')+'<button type="button" class="iconbtn" id="profileBtn" aria-label="Meu perfil" title="Meu perfil">'+FC.icon("user")+'</button><button class="btn ghost small" id="logout">Sair</button></div>':'')+'</header>'+mailBarHtml();
+    (U.user?'<div class="who"><span class="who-name">'+name+'</span>'+(U.partner?'<a class="iconbtn" id="parBtn" href="/parceiro" title="Área do parceiro" aria-label="Área do parceiro">'+FC.icon("chart")+'</a>':'')+(U.admin?'<a class="iconbtn" id="admBtn" href="/adm" title="Área administrativa" aria-label="Área administrativa">'+FC.icon("shield")+'</a>':'')+'<button type="button" class="iconbtn" id="profileBtn" aria-label="Meu perfil" title="Meu perfil">'+FC.icon("user")+'</button><button class="btn ghost small" id="logout">Sair</button></div>':'')+'</header>'+mailBarHtml();
 }
 function bindTop(){var b=$("#logout");if(b)b.onclick=function(){sb.auth.signOut()};var pf=$("#profileBtn");if(pf)pf.onclick=showProfile;var mr=$("#mbResend");if(mr)mr.onclick=function(){resendConfirm(mr)}}
 function errScreen(e,retry){
@@ -740,7 +751,7 @@ async function offerConsent(){
 /* ---------- entrar / cadastrar ---------- */
 function showAuth(tab,msg,ok){
   FC.nav.reset();
-  U.profile=null;U.admin=false;
+  U.profile=null;U.admin=false;U.partner=false;
   FC.render(topbar()+'<div class="panel authbox"><div class="tabs"><button class="tab'+(tab==="login"?" on":"")+'" data-t="login">Entrar</button>'+
     '<button class="tab'+(tab==="reg"?" on":"")+'" data-t="reg">Cadastrar</button></div>'+
     '<form id="authForm" class="form" novalidate>'+
@@ -823,7 +834,7 @@ async function dash(){
   try{
     if(!U.user){var g=await sb.auth.getUser();if(g.error||!g.data.user)return showAuth("login");U.user=g.data.user}
     if(cupomPendente())return showPlans();   // chegou por um link de cupom: vai direto aos Planos com o cupom aplicado
-    loadAdmin();
+    loadAdmin();loadPartner();
     /* "Meus alunos" = os alunos em que esta conta é responsável. Filtrar por guardians é necessário porque o administrador também enxerga os alunos dos outros (ver como responsável). */
     var mine=(await q(sb.from("guardians").select("student_id").eq("user_id",U.user.id))).map(function(g){return g.student_id});
     var res=await Promise.all([
