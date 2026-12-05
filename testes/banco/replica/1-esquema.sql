@@ -553,22 +553,17 @@ CREATE OR REPLACE FUNCTION public._marco_packs(p_streak integer)
  IMMUTABLE
 AS $function$
   select case
-    when p_streak = 3 then 2
-    when p_streak = 7 then 3
-    when p_streak = 14 then 5
-    when p_streak >= 30 and p_streak % 30 = 0 then 5
-    else 0 end $function$
+    when p_streak < 5 or p_streak % 5 <> 0 then 0
+    when p_streak % 30 = 0 then 10
+    else 5 end $function$
 ;
 CREATE OR REPLACE FUNCTION public._next_marco(p_streak integer)
  RETURNS jsonb
  LANGUAGE sql
  IMMUTABLE
 AS $function$
-  select case
-    when p_streak < 3  then jsonb_build_object('at', 3,  'packs', 2)
-    when p_streak < 7  then jsonb_build_object('at', 7,  'packs', 3)
-    when p_streak < 14 then jsonb_build_object('at', 14, 'packs', 5)
-    else jsonb_build_object('at', (p_streak / 30 + 1) * 30, 'packs', 5) end $function$
+  select jsonb_build_object('at', (p_streak / 5 + 1) * 5,
+                            'packs', case when (p_streak / 5 + 1) * 5 % 30 = 0 then 10 else 5 end) $function$
 ;
 CREATE OR REPLACE FUNCTION public._give_packs(p_sid uuid, p_day date, p_source text, p_n integer)
  RETURNS integer
