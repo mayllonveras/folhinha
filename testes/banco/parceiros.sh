@@ -12,7 +12,7 @@ run() { $PSQL -v ON_ERROR_STOP=1 -q "$@"; }
 run -d postgres -c "drop database if exists parceiros_test" -c "create database parceiros_test" 2>/dev/null
 for f in replica/0-supabase.sql replica/1-esquema.sql replica/2-permissoes.sql replica/3-config.sql \
          ../../migracoes/2026-11-17-plano-vip.sql ../../migracoes/2026-11-18-cupons.sql ../../migracoes/2026-11-18-assinatura.sql \
-         ../../migracoes/2026-11-19-autorizacao-dos-pais.sql ../../migracoes/2026-11-27-estorno-cancela-assinatura.sql ../../migracoes/2026-12-02-parceiros.sql ../../migracoes/2026-12-03-parceiro-sem-conta.sql ../../migracoes/2026-12-03-parceiro-beneficios.sql ../../migracoes/2026-12-03-parceiro-painel-vantagens.sql; do
+         ../../migracoes/2026-11-19-autorizacao-dos-pais.sql ../../migracoes/2026-11-27-estorno-cancela-assinatura.sql ../../migracoes/2026-12-02-parceiros.sql ../../migracoes/2026-12-03-parceiro-sem-conta.sql ../../migracoes/2026-12-03-parceiro-beneficios.sql ../../migracoes/2026-12-03-parceiro-painel-vantagens.sql ../../migracoes/2026-12-05-parceiro-is-partner.sql; do
   run -d parceiros_test -f "$f" >/dev/null
 done
 saida="$($PSQL -q -d parceiros_test -f parceiros.test.sql 2>&1 | grep -E "FALHOU|TOTAL|ERROR" || true)"
