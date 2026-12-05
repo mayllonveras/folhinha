@@ -1,4 +1,4 @@
--- *** NÃO APLICADA EM PRODUÇÃO: aguarda autorização do professor. ***
+-- *** APLICADA EM PRODUÇÃO em 05/12/2026 (projeto folhinha-calculo), com autorização do professor. Só cria a função is_partner(); reaplicar é inofensivo. ***
 -- is_partner(): a conta logada é de parceiro de venda? Só leitura, para a área dos pais mostrar o atalho para /parceiro.
 -- Diferente de _partner_me(), NÃO liga a conta ao parceiro nem concede o privilégio (isso continua acontecendo só ao abrir /parceiro).
 -- Vale tanto para conta já ligada quanto para conta cujo e-mail CONFIRMADO foi cadastrado no /adm e ainda não entrou em /parceiro.
