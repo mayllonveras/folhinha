@@ -935,14 +935,24 @@ function completedMsg(m,id){
 function showAward(aw){
   var m=S.me;
   var th=FC.theme(aw.theme),n=aw.count||gotOf(m,aw.theme).length,tier=aw.tier||FC.tierOf(aw.theme,aw.slot);
-  var rep_=!!aw.repeated;
+  var rep_=!!aw.repeated,goNext=false;
   var titulo=tier==="ultra"?(rep_?"ULTRARRARA repetida!":"Figurinha ULTRARRARA!"):tier==="rara"?(rep_?"Rara repetida!":"Figurinha RARA!"):(rep_?"Figurinha repetida":"Figurinha nova!");
   var linha=tier==="comum"?"":'<p class="tier-msg">'+(tier==="ultra"?"Uma das mais difíceis do álbum inteiro!":"Uma figurinha difícil de conseguir!")+'</p>';
   var ov=FC.overlay('<div class="pack-reveal" id="packReveal"><div class="pack-closed">'+FC.themePack(th.id)+'</div><div class="pack-card">'+FC.stickerHtml(th.id,aw.slot,{big:true})+'</div></div>'+
-    '<h2 class="'+(tier==="comum"?"":"tier-title tier-"+tier)+'">'+titulo+'</h2>'+linha+'<p class="muted">Você já tem <b>'+n+' de '+FC.ALBUM_SIZE+'</b> no álbum '+esc(th.name)+'.</p>'+(!rep_&&n>=FC.ALBUM_SIZE?completedMsg(m,aw.theme):'')+(rep_?'<p class="tier-msg">Você já tinha esta! Ela foi para as suas repetidas, na aba Trocas, e dá para trocar com um amigo.</p>':'')+(m.pending_packs>0?'<p class="muted small-t">Você ainda tem '+m.pending_packs+' figurinha'+(m.pending_packs>1?'s':'')+' para abrir.</p>':''),{button:rep_?"Guardar nas repetidas":"Colar no álbum",cls:tier==="comum"?"":"tier-"+tier,onClose:function(){if(!cur&&S.me===m&&document.querySelector('.shell[data-scope="aluno"]'))home()}});
+    '<h2 class="'+(tier==="comum"?"":"tier-title tier-"+tier)+'">'+titulo+'</h2>'+linha+'<p class="muted">Você já tem <b>'+n+' de '+FC.ALBUM_SIZE+'</b> no álbum '+esc(th.name)+'.</p>'+(!rep_&&n>=FC.ALBUM_SIZE?completedMsg(m,aw.theme):'')+(rep_?'<p class="tier-msg">Você já tinha esta! Ela foi para as suas repetidas, na aba Trocas, e dá para trocar com um amigo.</p>':'')+(m.pending_packs>0?'<p class="muted small-t">'+(m.pending_packs>1?'Restam <b>'+m.pending_packs+' figurinhas</b> para abrir.':'Resta <b>1 figurinha</b> para abrir.')+'</p>':''),{button:rep_?"Guardar nas repetidas":"Colar no álbum",cls:tier==="comum"?"":"tier-"+tier,onClose:function(){if(!goNext&&!cur&&S.me===m&&document.querySelector('.shell[data-scope="aluno"]'))home()}});
   /* O botão (Colar no álbum / Guardar nas repetidas) só aparece quando a figurinha termina de aparecer.
      Até lá, nem o clique fora da janela nem o Esc fecham a janela. */
   var acts=ov.el.querySelector(".ov-actions"),ready=false;
+  if(acts&&m.pending_packs>0){   // ainda restam figurinhas: abre a próxima daqui mesmo, sem voltar para a tela inicial
+    var nb=document.createElement("button");nb.className="btn reward";nb.id="ovNext";
+    nb.textContent="Abrir a próxima ("+m.pending_packs+(m.pending_packs>1?" restam":" resta")+")";
+    nb.onclick=function(){
+      goNext=true;ov.close();
+      openPackFlow();
+      if(!S.opening&&!document.querySelector(".overlay")&&!cur&&S.me===m)home();   // não deu para abrir (álbum completo, mesa vazia): volta para o início
+    };
+    acts.insertBefore(nb,acts.firstChild);
+  }
   if(acts)acts.style.visibility="hidden";
   function lock(e){if(ready)return;if(e.type==="keydown"&&e.key!=="Escape")return;if(e.type==="click"&&e.target!==ov.el)return;e.stopPropagation();e.preventDefault()}
   ov.el.addEventListener("click",lock,true);document.addEventListener("keydown",lock,true);
