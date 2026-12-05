@@ -1723,6 +1723,10 @@ async function loadTrades(id){
   var list=r.data||[],total=list.length;
   function side(titulo,l,recv){
     return '<div class="trade-side"><div class="eyebrow">'+titulo+'</div><div class="album trade-album">'+(l||[]).map(function(y){
+      /* Mudou de álbum na troca (conversão por número): mostra a de origem, a seta e a carta em que ela virou. */
+      if(y.to&&y.to!==y.theme)return '<div class="tr-cp"><div class="tr-from">'+FC.stickerHtml(y.theme,y.slot,{noflip:true})+'<span class="small-t muted">Do álbum '+esc(FC.theme(y.theme).name)+'</span></div>'+
+        '<span class="tr-cp-arrow" aria-hidden="true">→</span>'+
+        '<div class="tr-to">'+FC.stickerHtml(y.to,y.slot,{noflip:true})+'<span class="small-t"><b>Vira nº '+(y.slot+1)+'</b><br>no álbum '+esc(FC.theme(y.to).name)+'</span></div></div>';
       return FC.stickerHtml(recv?(y.to||y.theme):y.theme,y.slot,{noflip:true})}).join("")+'</div></div>';
   }
   function card(x){

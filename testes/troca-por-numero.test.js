@@ -13,7 +13,7 @@ const FC=global.FC;let falhas=0;const ok=(c,m)=>{if(!c){falhas++;console.log("  
 const src=fs.readFileSync(path.join(root,"student.js"),"utf8");
 const blk=src.slice(src.indexOf("var TR_VAL="),src.indexOf("async function trLoad("));
 const ctx={FC,esc:FC.esc,stk:function(t,s){return "["+t+"#"+s+"]"}};
-vm.createContext(ctx);vm.runInContext(blk+";this.api={valOf,dstOf,sumVal,setHtml,pairHtml,namesOf,convNote}",ctx);
+vm.createContext(ctx);vm.runInContext(blk+";this.api={valOf,dstOf,sumVal,setHtml,pairHtml,namesOf,convPair}",ctx);
 const A=ctx.api;
 
 /* 1. valor = raridade da carta que CHEGA (álbum de destino) */
@@ -27,11 +27,13 @@ ok(A.dstOf({theme:"pets",slot:1})==="pets"&&A.dstOf({theme:"pets",slot:1,to:"esp
 
 /* 2. o que se recebe aparece no álbum de destino; o que se dá, no de origem */
 const recv=A.setHtml([{theme:"pets",slot:30,to:"bandeiras"}],"Você recebe",true);
-ok(recv.indexOf("[bandeiras#30]")>=0&&recv.indexOf("[pets#30]")<0,"recebida aparece como carta do álbum de destino");
+ok(recv.indexOf("[bandeiras#30]")>=0&&/tr-to">\[bandeiras#30\]/.test(recv),"recebida aparece como a carta do álbum de destino (a que ela vira)");
+ok(/tr-from">\[pets#30\]/.test(recv)&&recv.indexOf("→")>=0,"recebida mostra também a carta de origem, com seta para a de destino");
+ok(/Vira nº 31/.test(recv)&&recv.indexOf("no seu álbum")>=0,"diz em palavras: Vira nº 31 no seu álbum <destino>");
 const give=A.setHtml([{theme:"pets",slot:30,to:"bandeiras"}],"Você dá",false);
-ok(give.indexOf("[pets#30]")>=0&&give.indexOf("[bandeiras#30]")<0,"dada aparece como a carta de origem");
-ok(/nº 31: .*→/.test(recv),"mostra a nota de conversão (nº 31: Gatinhos → Bandeiras)");
-ok(A.convNote([{theme:"pets",slot:3}])==="","sem conversão: sem nota");
+ok(/tr-from">\[pets#30\]/.test(give)&&/tr-to">\[bandeiras#30\]/.test(give),"dada mostra a carta de origem e a que ela vira no álbum do amigo");
+const semConv=A.setHtml([{theme:"pets",slot:3}],"Você dá",false);
+ok(semConv.indexOf("tr-cp")<0&&semConv.indexOf("[pets#3]")>=0,"sem conversão: só a carta, sem seta");
 ok(A.namesOf([{theme:"pets",slot:30,to:"bandeiras"}],true)===FC.stickerInfo("bandeiras",30).name,"nomes do que se recebe usam o destino");
 ok(A.namesOf([{theme:"pets",slot:30,to:"bandeiras"}])===FC.stickerInfo("pets",30).name,"nomes do que se dá usam a origem");
 
@@ -48,12 +50,12 @@ const adult=fs.readFileSync(path.join(root,"adult.js"),"utf8");
 const mSide=/function side\(titulo,l,recv\)\{[\s\S]*?\n  \}/.exec(adult);
 ok(mSide,"painel dos pais: achou a função que desenha cada lado da troca");
 if(mSide){
-  const side=vm.runInNewContext("("+mSide[0]+")",{FC:{stickerHtml:(t,s)=>"["+t+"#"+s+"]"}});
+  const side=vm.runInNewContext("("+mSide[0]+")",{FC:{stickerHtml:(t,s)=>"["+t+"#"+s+"]",theme:id=>FC.theme(id)},esc:FC.esc});
   const troca=[{theme:"pets",slot:30,to:"bandeiras"},{theme:"dinos",slot:4}];
   const chegou=side("Chegou",troca,true),saiu=side("Saiu",troca,false);
-  ok(chegou.indexOf("[bandeiras#30]")>=0&&chegou.indexOf("[pets#30]")<0,"painel dos pais mostra o destino do que o aluno recebeu");
-  ok(chegou.indexOf("[dinos#4]")>=0,"painel dos pais: sem conversão, o que chegou fica no próprio álbum");
-  ok(saiu.indexOf("[pets#30]")>=0&&saiu.indexOf("[bandeiras#30]")<0,"painel dos pais mostra a carta de origem do que saiu");
+  ok(/tr-to">\[bandeiras#30\]/.test(chegou)&&/tr-from">\[pets#30\]/.test(chegou)&&/Vira nº 31/.test(chegou),"painel dos pais mostra origem → destino do que o aluno recebeu");
+  ok(chegou.indexOf("[dinos#4]")>=0&&chegou.split("tr-cp\"").length===2,"painel dos pais: sem conversão, a carta fica no próprio álbum, sem seta");
+  ok(/tr-from">\[pets#30\]/.test(saiu)&&/tr-to">\[bandeiras#30\]/.test(saiu),"painel dos pais mostra também a conversão do que saiu");
 }
 ok(/side\(feita\?"Saiu":"Oferecia",x\.gave,false\)/.test(adult)&&/side\(feita\?"Chegou":"Queria",x\.got,true\)/.test(adult),"painel dos pais: o que o aluno recebe (x.got) é desenhado pelo destino, o que dá (x.gave) pela origem");
 

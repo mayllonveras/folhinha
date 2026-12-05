@@ -504,7 +504,13 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .tr-cv{line-height:1.25}
 .tr-dest{display:flex;flex-direction:column;gap:2px}
 .tr-dest select{width:100%;font:inherit;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}
-.tr-conv{max-width:150px;line-height:1.3}
+.tr-cp{display:flex;align-items:center;gap:4px}
+.tr-cp>div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;line-height:1.2;width:84px}
+.tr-cp .sticker{width:84px}
+.tr-cp-arrow{font:700 1.4rem var(--font-num);color:var(--accent)}
+.tr-to .sticker{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.tr-cv-to{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;line-height:1.2;color:var(--accent)}
+.tr-cv-to .sticker{width:64%}
 .tr-swap{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px 0}
 .tr-swap .sticker{width:96px}
 .tr-set{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}

@@ -401,13 +401,17 @@ var TR_VAL={comum:1,rara:4,ultra:12};
 function dstOf(x){return x.to||x.theme}
 function valOf(x){return TR_VAL[FC.tierOf(dstOf(x),x.slot)]||1}
 function sumVal(list){return (list||[]).reduce(function(a,x){return a+valOf(x)},0)}
-/* recv: a carta aparece como ficará no meu álbum (destino). give: é a minha carta de origem. Convertidas ganham a linha "nº 15: Gatinhos → Bandeiras". */
-function convNote(list){
-  var c=(list||[]).filter(function(x){return dstOf(x)!==x.theme});
-  return c.length?'<div class="muted small-t center tr-conv">'+c.map(function(x){return 'nº '+(x.slot+1)+': '+esc(FC.theme(x.theme).name)+' → '+esc(FC.theme(dstOf(x)).name)}).join('<br>')+'</div>':"";
+/* Figurinha convertida (álbum de origem diferente do de destino): mostra as DUAS cartas, a de origem, uma seta e a que ela vira.
+   recv: a de origem é a do amigo e a de destino fica no meu álbum. give: a de origem é minha e a de destino vai para o álbum do amigo. */
+function convPair(x,recv){
+  var d=dstOf(x),no=x.slot+1;
+  return '<div class="tr-cp"><div class="tr-from">'+stk(x.theme,x.slot)+'<span class="small-t muted">'+(recv?'Do álbum ':'Do seu álbum ')+esc(FC.theme(x.theme).name)+'</span></div>'+
+    '<span class="tr-cp-arrow" aria-hidden="true">→</span>'+
+    '<div class="tr-to">'+stk(d,x.slot)+'<span class="small-t"><b>Vira nº '+no+'</b><br>'+(recv?'no seu álbum ':'no álbum ')+esc(FC.theme(d).name)+(recv?'':' dele')+'</span></div></div>';
 }
 function setHtml(list,label,recv){
-  return '<div class="tr-set"><div class="muted small-t center">'+label+' · valor '+sumVal(list)+'</div><div class="tr-set-row">'+list.map(function(x){return recv?stk(dstOf(x),x.slot):stk(x.theme,x.slot)}).join("")+'</div>'+convNote(list)+'</div>';
+  return '<div class="tr-set"><div class="muted small-t center">'+label+' · valor '+sumVal(list)+'</div><div class="tr-set-row">'+list.map(function(x){
+    return dstOf(x)!==x.theme?convPair(x,recv):stk(recv?dstOf(x):x.theme,x.slot)}).join("")+'</div></div>';
 }
 /* recv e give são listas de {theme,slot,to}. */
 function pairHtml(recv,give){
@@ -587,7 +591,8 @@ function trFlow(){
     var d=TR.sel[side][KEY(x)],on=!!d,dd=d||x.to[0],v=valOf(asItem(x,dd)),conv=dd!==x.theme;
     var sel=on&&x.to.length>1?'<label class="tr-dest small-t">Vira no álbum: <select data-side="'+side+'" data-i="'+i+'">'+x.to.map(function(t){return '<option value="'+esc(t)+'"'+(t===dd?" selected":"")+'>'+esc(FC.theme(t).name)+'</option>'}).join("")+'</select></label>':"";
     return '<div class="tr-cell"><button type="button" class="tr-pick'+(on?" on":"")+'" data-side="'+side+'" data-i="'+i+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(side==="give"?"Oferecer ":"Pedir ")+esc(nameOf(x.theme,x.slot))+', número '+(x.slot+1)+(conv?', vira número '+(x.slot+1)+' do álbum '+esc(FC.theme(dd).name):"")+', valor '+v+'">'+stk(x.theme,x.slot,x.spare)+'</button>'+
-      '<div class="muted small-t center tr-cv">'+(conv?'vira nº '+(x.slot+1)+' de '+esc(FC.theme(dd).name)+' · ':'')+'vale '+v+'</div>'+sel+'</div>';
+      (conv?'<div class="tr-cv-to"><span class="small-t" aria-hidden="true">↓ vira</span>'+stk(dd,x.slot)+'<span class="small-t"><b>nº '+(x.slot+1)+'</b> · '+esc(FC.theme(dd).name)+'</span></div>':'')+
+      '<div class="muted small-t center tr-cv">vale '+v+'</div>'+sel+'</div>';
   }
   function grid(side){return '<div class="album gap tr-grid">'+listOf(side).map(function(x,i){return tile(side,x,i)}).join("")+'</div>'}
   box.innerHTML=back("Escolher outro amigo")+
